@@ -1,5 +1,6 @@
 /* 순수 데이터 계층(release-core.js) 단위 시험 — 외부 연결 없이 node 만으로 돕니다.
    실행: node tests/core.test.mjs  (실패하면 종료 코드 1 → 배포 중단) */
+import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -182,6 +183,46 @@ test('장소 이름: 우리만 아는 이름은 찾지 않고, 확실한 이름�
   is(name('별난식당', two), null, '이름이 같은 곳이 여러 지역');
   const m = C.matchPlace('별난식당', two, null, { region: '강릉 속초' }); is(m && m.addr, '강원 속초시', '여행 지역 것을 고름');
   is(name('별난커피', [P('별난커피 서울점', '서울 강남구', 37.5, 127), P('별난커피 속초점', '강원 속초시', 38.2, 128.6)], null, { region: '속초' }), null, '지점이 여럿이면 고르지 않음');
+});
+
+const FLY = (title, sub = '', extra = {}) => ({ cat: 'transport', time: '09:15', title, sub, place: '', ...extra });
+test('rideOf: 편명이 없어도 항공 예약번호로 비행기를 알아보고 두 공항을 나눈다 (v12.7.0)', () => {
+  const r = C.rideOf(FLY('제주 → 부산', '예약번호 56KULG · 도착 10:30', { place: '부산' }));
+  assert.deepEqual([r.kind, r.from, r.to, r.dep, r.arr, r.resv, r.mins, r.startPlace, r.endPlace, r.rest], ['plane', '제주공항', '김해공항', '09:15', '10:30', '56KULG', 75, '제주국제공항', '김해국제공항', '']);
+  const k = C.rideOf(FLY('서울 → 제주 (KE1201)', '창가 자리')); assert.equal(k.kind, 'plane'); assert.equal(k.askStart, true); assert.equal(k.startPlace, ''); assert.equal(k.to, '제주공항'); assert.equal(k.rest, '창가 자리');
+  const j = C.rideOf(FLY('인천 → 도쿄 (KE703)', '도착 11:30')); assert.equal(j.mins, 0); assert.equal(j.to, '도쿄'); assert.equal(j.endPlace, '');
+});
+test('rideOf: 기차·배는 곧은 선, 자동차와 알 수 없는 길은 지도를 남긴다 (v12.7.0)', () => {
+  const t = C.rideOf(FLY('서울역 → 강릉역 (KTX 813)', '예약번호 82110-0123-45678 · 도착 11:13')); assert.equal(t.kind, 'train'); assert.equal(t.startPlace, '서울역'); assert.equal(t.resv, '82110-0123-45678'); assert.equal(t.mins, 118);
+  assert.equal(C.rideOf(FLY('제주 → 부산', '여객선')).kind, 'ship');
+  assert.equal(C.rideOf(FLY('제주 → 부산')).kind, 'route');
+  for (const x of ['서울 → 강릉', '서울 → 부산', '출발 → 부산', '출발 (자가용)', '서울 → 부산 (자가용)', '귀가', '서울 → 대전 → 부산']) assert.equal(C.rideOf(FLY(x)), null, x);
+  assert.equal(C.rideOf(FLY('제주 → 부산', '예약번호 56KULG', { way: 'car' })), null);
+  assert.equal(C.rideOf(FLY('제주 → 부산', '', { way: 'plane' })).kind, 'plane');
+  assert.equal(C.rideOf({ ...FLY('제주 → 부산'), cat: 'plan' }), null);
+});
+test('itemEnd: 비는 시간은 도착·내리는 시각부터 센다 (v12.7.0)', () => {
+  assert.equal(C.itemEnd(FLY('제주 → 부산', '예약번호 56KULG · 도착 10:30')), '10:30');
+  assert.equal(C.itemEnd(FLY('제주 → 부산', '도착 00:30')), '09:15');
+  assert.equal(C.itemEnd({ cat: 'ticket', time: '09:40', title: '투어', tour: { drop: '19:10' } }), '19:10');
+  assert.equal(C.itemEnd({ cat: 'plan', time: '12:00', title: '점심' }), '12:00');
+});
+test('cleanTour·pasteKind: AI 답을 다듬고, 링크만 있는지 투어 글인지 가린다 (v12.7.0)', () => {
+  const u = C.cleanTour({ name: '[부산] 스카이캡슐 · 감천문화마을 투어', meet: [{ place: 'KTX 부산역 1번 출구', time: '08:40 출발', drop: '18:00' }, { place: '', time: '09:00' }, null], early: '10', course: [{ name: '스카이캡슐', min: '180' }, { name: '감천문화마을', min: -5 }, 'x'], meal: '점심은 각자', tel: null });
+  assert.deepEqual(u, { name: '스카이캡슐, 감천문화마을 투어', meet: [{ place: '부산역 1번 출구', time: '08:40', drop: '18:00' }], early: 10, course: [{ name: '스카이캡슐', min: 180 }, { name: '감천문화마을', min: 0 }], meal: '점심은 각자', tel: '' });
+  assert.deepEqual(C.cleanTour(null), { name: '', meet: [], early: 0, course: [], meal: '', tel: '' });
+  assert.equal(C.pasteKind('https://experiences.myrealtrip.com/products/3881177').kind, 'link');
+  assert.equal(C.pasteKind('예약번호 : SAMPLE123 입실일자 : 2026-10-03').kind, 'text');
+  assert.equal(C.pasteKind('부산 투어 코스 만나는 장소 '.repeat(30)).kind, 'tour');
+  assert.equal(C.pasteKind('').kind, 'text');
+});
+
+test('cleanTour: 근거 줄이 없는 내리는 시각은 버린다 — 잘린 캡처의 시각을 지어내지 않는다 (v12.7.0)', () => {
+  const d = (drops, drop) => C.cleanTour({ name: '투어', drops, meet: [{ place: '서면역', time: '09:00', drop }] }).meet[0].drop;
+  assert.equal(d(['18:00pm 부산역 하차', '19:10pm 해운대역 하차'], '18:20'), '');
+  assert.equal(d(['18:30pm 서면역 하차'], '18:30'), '18:30'); assert.equal(d(['오후 6시 30분 서면역'], '18:30'), '18:30');
+  assert.equal(d(['오후 6시 반 서면역'], '18:30'), '18:30'); assert.equal(d(['오후 6시 서면역'], '18:00'), '18:00');
+  assert.equal(d(['오후 6시 30분 서면역'], '18:00'), ''); assert.equal(d([], '18:30'), ''); assert.equal(d(undefined, '18:30'), '18:30');
 });
 
 console.log(`\n${pass} 통과 · ${fail} 실패`);

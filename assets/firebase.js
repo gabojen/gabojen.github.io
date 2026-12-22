@@ -150,6 +150,12 @@ kind 고르는 법:
 - 체크인 데스크나 프론트 위치가 있으면 addr에 함께 적으세요.
 - 화면/문장에 없는 값은 빈 문자열로 두고 절대 지어내지 마세요.`;
 
+/* 여행사 투어 상품 글 (v12.7.0). 링크만 주고 AI 에게 열어 보게 하면 전혀 다른 상품을 여는 일이 있어(2026-12-22 시험: 부산 투어 주소 → 도쿄 입장권)
+   사용자가 붙여넣은 글만 읽습니다. */
+const TOUR_PROMPT=`이것은 여행 상품(투어) 페이지를 복사한 글이거나 그 화면을 찍은 사진(여러 장이면 이어지는 화면)입니다. 읽고 JSON만 출력하세요.
+{"kind":"tour","drops":["내려 주는 곳과 시각이 적힌 줄을 보이는 그대로"],"name":"상품 이름(맨 앞 [지역] 표시와 괄호 설명은 빼기)","meet":[{"place":"만나는 곳","time":"HH:MM","drop":"그 근처에 내려 주는 시각 HH:MM"}],"early":0,"course":[{"name":"들르는 곳","min":0}],"meal":"식사에 관한 짧은 안내(20자 이내)","tel":""}
+규칙: 만나는 곳이 여러 곳이면 모두 적으세요. early 는 출발 몇 분 전까지 와야 하는지, min 은 머무는 시간을 분으로. '인기 상품'·'다른 여행자가 본 상품'의 내용은 쓰지 마세요. 사진에서 잘리거나 가려져 숫자가 온전히 보이지 않는 줄은 drops 에 넣지 말고, 그 시각은 앞뒤로 짐작하지 말고 "" 로 두세요. drop 은 drops 에 적은 줄에 있는 시각만 쓰세요. 없는 값은 "" 나 0 으로 두고 절대 지어내지 마세요.`;
+
 async function fileToPart(file){
   const b64=await new Promise((res,rej)=>{const r=new FileReader();
     r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(file);});
@@ -159,17 +165,19 @@ async function fileToPart(file){
 window.FB={
   msg,
   aiReady(){ return true; },
-  async readText(text){
-    const session=aiSession();
+  async readText(text,kind,files){
+    const session=aiSession(), pics=[...(files||[])].slice(0,5);
+    if(pics.some(f=>!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>10*1024*1024))throw new Error('JPG·PNG·WebP 사진을 10MB 이하로 선택해 주세요.');
     if(window.aiQuotaCheck)window.aiQuotaCheck();   // 여행 1건당 AI 사용 한도 (app.js)
-    await window.requestAIConsent('text');
+    await window.requestAIConsent(pics.length?'image':'text');
+    const parts=await Promise.all(pics.map(fileToPart));
     assertAISession(session);
     const log=[]; let lastErr=null;
     window.__aiDebug={tried:log,raw:'',ok:false};
     for(const name of AI_MODELS){
       try{
         const model=getGenerativeModel(ai(),{model:name,generationConfig:{responseMimeType:'application/json',maxOutputTokens:8192}},{timeout:45000});
-        const r=await model.generateContent([AI_PROMPT,'\n\n---\n'+String(text||'').slice(0,6000)]);
+        const r=await model.generateContent([kind==='tour'?TOUR_PROMPT:AI_PROMPT,'\n\n---\n'+String(text||'').slice(0,kind==='tour'?20000:6000),...parts]);
         assertAISession(session);
         const txt=(r.response.text()||'').replace(/```json|```/g,'').trim();
         window.__aiDebug.raw=txt; log.push(name+': 응답 '+txt.length+'자');

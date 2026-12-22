@@ -1066,7 +1066,7 @@ function routeTo(id,opt={}){
   else if(id==='history'){renderHistory();show('history',{title:'추억',...opt});}
   else if(id==='go'){renderGo();show('go',{title:'여행 추천',...opt});}
   else if(id==='detail'){if(!trip(curTrip)){switchTab('trips');return;}renderDetail();show('detail',{kicker:trip(curTrip).place+' · '+mdLabel(trip(curTrip).start)+'–'+mdLabel(trip(curTrip).end),title:trip(curTrip).title,back:true,...opt});}
-  else if(id==='paste'){renderPaste();show('paste',{title:'예약 붙여넣기',back:true,...opt});}
+  else if(id==='paste'){renderPaste();show('paste',{title:'문자·투어 붙여넣기',back:true,...opt});}
   else if(id==='report'){renderReport();show('report',{title:'체험학습 보고서',back:true,...opt});}
   else if(id==='apply'){renderApply();show('apply',{title:'체험학습 신청서',back:true,...opt});}
   else if(id==='album'){const t=trip(albumTrip); if(!t){switchTab('history');return;}
@@ -1261,6 +1261,9 @@ async function geocode(place){
 const titleGeo={}, PLACE_CATS=['stay','rentcar','ticket','plan'];
 const titleKey=i=>((trip(curTrip)||{}).place||'')+'|'+i.title;
 const wantsPlace=i=>!!i&&!(i.place||'').trim()&&PLACE_CATS.indexOf(i.cat)>=0;
+/* 타고 가는 일정은 떠나는 곳과 내리는 곳이 다릅니다. 거리는 '앞 일정이 끝나는 곳'에서 '다음 일정이 시작하는 곳'까지 잽니다 (v12.7.0) */
+function endPlaceOf(i){const r=TravelCore.rideOf(i);return r?r.endPlace:placeOf(i);}
+function startPlaceOf(i){const r=TravelCore.rideOf(i);return r?r.startPlace:placeOf(i);}
 function placeOf(i){return (i&&i.place||'').trim()||(wantsPlace(i)&&titleGeo[titleKey(i)])||'';}
 async function resolveTitles(items){
   if(!kakaoReady)return false; let found=false;
@@ -1475,15 +1478,39 @@ async function mountLegs(){
      같은 항목인지 알아보기 어려웠습니다. 이제 둘은 **같은 줄**이고,
      펼치면 그 아래(오른쪽 열)에 지도·사진·의견이 딸려 나올 뿐입니다.
    open=false 로 부르면 딸림 부분 없이 한 줄만 그립니다. */
+/* ── 타고 가는 일정: 도착 도시 지도 대신 두 곳과 시각을 한 선으로 (v12.7.0) ── */
+function minText(m){const h=Math.floor(m/60),n=m%60;return [h?h+'시간':'',n?n+'분':''].filter(Boolean).join(' ');}
+function rideBoard(r,i){
+  const f=itemById(i._id), gone=f&&dObj(f.d.date,i.time)<new Date(), J=TravelCore.jsText;
+  const line=`<span class="fly"><svg class="arc" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="${r.kind==='plane'?'M1 25 Q50 -9 99 25':'M1 14 H99'}"/></svg><i class="${r.kind}">${svg('i-'+r.kind)}</i></span>`;
+  const top=r.arr?`<b class="t">${esc(r.dep)}</b>${line}<b class="t r">${esc(r.arr)}</b><span class="p">${esc(r.from)}</span><span class="d">${r.mins?minText(r.mins):''}</span><span class="p r">${esc(r.to)}</span>`
+    :`<b class="t nm2">${esc(r.from)}</b>${line}<b class="t nm2 r">${esc(r.to)}</b><span class="p">출발</span><span class="d"></span><span class="p r">도착</span>`;
+  const go=gone?'':r.askStart?`<button class="go2" onclick="askAirport()">출발 공항 길찾기</button>`:r.startPlace?`<button class="go2" onclick="routeFrom('${J(r.startPlace)}')">${esc(r.from)} 길찾기</button>`:'';
+  const no=r.resv?`<button class="rv" onclick="copyResv('${J(r.resv)}')" aria-label="예약번호 ${esc(r.resv)} 복사"><small>예약번호</small><b>${esc(r.resv)}</b>${svg('i-copy')}</button>`:go?'<span class="p">지금 위치에서</span>':'';
+  return `<div class="ride"><div class="rt ${r.arr?'':'nt0'}">${top}</div>${go||no?`<div class="ft">${no}${go}</div>`:''}</div>${r.rest?`<p class="tnote">${esc(r.rest)}</p>`:''}`;
+}
+async function copyResv(v){toast(await copyText(v)?'예약번호를 복사했어요':'복사하지 못했어요. 번호를 길게 눌러 복사해 주세요');}
+/* 지도를 그리지 않은 곳이라 좌표를 먼저 찾습니다. 못 찾으면 카카오맵에서 이름으로 찾습니다.
+   이미 아는 곳은 바로 넘어갑니다(누른 직후가 아니면 새 창이 막힙니다) */
+async function routeFrom(place){if(!geoCache[place]&&kakaoReady){try{await Promise.race([geocode(place),new Promise(r=>setTimeout(r,700))]);}catch(_){}}kakaoRoute(place);}
+function askAirport(){openModal(`<b style="font-size:17px">어느 공항에서 타나요?</b><div style="height:16px"></div>
+  <button class="btn brand" onclick="closeOv();routeFrom('김포국제공항')">김포공항</button><div style="height:10px"></div>
+  <button class="btn ghost" onclick="closeOv();routeFrom('인천국제공항')">인천공항</button>`);}
+/* ── 여행사 투어: 만나는 곳 지도 아래에 코스 ── */
+function courseList(c){return c&&c.length?`<ul class="crs">${c.map(x=>`<li><b>${esc(x.name)}</b>${x.min?`<span>${minText(x.min)}</span>`:''}</li>`).join('')}</ul>`:'';}
+function tourBody(u){return (u.early?`<p class="tnote on">출발 ${+u.early}분 전까지 오세요</p>`:'')+courseList(u.course)+(u.meal?`<p class="tnote">${esc(u.meal)}</p>`:'');}
 function itemExtra(i){
+  const ride=TravelCore.rideOf(i);
   const cc=(i.comments&&i.comments.length)||0;
   return `<div class="xd" onclick="event.stopPropagation()">
-      ${i.map?mapThumb(i.place,i._id):!wantsPlace(i)?'':placeOf(i)?mapThumb(placeOf(i),i._id):titleGeo[titleKey(i)]===''?`<div class="nomap">${noMapRow(i._id)}</div>`:''}
+      ${ride?rideBoard(ride,i):i.map?mapThumb(i.place,i._id):!wantsPlace(i)?'':placeOf(i)?mapThumb(placeOf(i),i._id):titleGeo[titleKey(i)]===''?`<div class="nomap">${noMapRow(i._id)}</div>`:''}
+      ${i.tour?tourBody(i.tour):''}
       ${voucherButton(i)}
       ${i.qr?`<button class="btn ghost sm" style="margin-top:10px" onclick="openQR('${TravelCore.jsText(i.title)}')">${svg('i-ticket','ic')} 이용권 확인</button>`:''}
       ${canHavePhotos(i.cat)?itemPhotoStrip(i):''}
       <div class="cbar">${i.by?`<span class="by">${svg('i-users')} ${esc(i.by)}</span>`:''}
         ${(i.cat==='transport'||i.cat==='stay'||i.cat==='rentcar')?`<button class="cbtn" onclick="goProvider('${i._id}')">${svg('i-ext')} 예약처 열기</button>`:''}
+        ${i.tour&&TravelCore.safeURL(i.tour.link)?`<button class="cbtn" onclick="openExt('${TravelCore.jsText(i.tour.link)}')">${svg('i-ext')} 상품 보기</button>`:''}
         <button class="cbtn" onclick="openComments('${i._id}')">${svg('i-chat')} 의견 ${cc}</button>
         <button class="cbtn gray" style="margin-left:auto" onclick="openItemMenu('${i._id}')" aria-label="더보기">${svg('i-more')}</button></div>
     </div>`;
@@ -3316,6 +3343,8 @@ function saveOcr(){var t=trip(curTrip);if(!t||!sheetIsCurrent($('ocrOut')))retur
         place:(g.to?(/^[A-Z]{2}\s?\d{2,4}$/i.test((g.flight||'').trim())?g.to+'공항':g.to):''),
         sub:[g.resv?('예약번호 '+g.resv):'',g.arr?('도착 '+g.arr):''].filter(Boolean).join(' · '),
         tel:g.tel||'',vouchers:cleanVouchers(g.vouchers),url:(cleanVouchers(g.vouchers)[0]||{}).url||'',by:ME.name,createdBy:ME.uid,comments:[],map:!!g.to}});
+      var made=plan[plan.length-1].obj, rr=TravelCore.rideOf(made);
+      if(rr&&rr.kind==='plane'&&rr.endPlace)made.place=rr.endPlace;      /* '부산공항'이 아니라 '김해국제공항' */
     }
   }
   if(!plan.length){toast('내용을 한 가지 이상 입력해 주세요.');return;}
@@ -3346,12 +3375,12 @@ function freeWindows(d){
   if(items[0].time>PLAN_DAY_START&&gap(PLAN_DAY_START,items[0].time)>=GAP_MIN)
     out.push({from:PLAN_DAY_START,to:items[0].time,after:null,before:items[0],mins:gap(PLAN_DAY_START,items[0].time)});
   for(let i=0;i<items.length-1;i++){
-    const m=gap(items[i].time,items[i+1].time);
-    if(m>=GAP_MIN)out.push({from:items[i].time,to:items[i+1].time,after:items[i],before:items[i+1],mins:m});
+    const from=TravelCore.itemEnd(items[i]), m=gap(from,items[i+1].time);
+    if(m>=GAP_MIN)out.push({from,to:items[i+1].time,after:items[i],before:items[i+1],mins:m});
   }
-  const last=items[items.length-1];
-  if(last.time<PLAN_DAY_END&&gap(last.time,PLAN_DAY_END)>=GAP_MIN)
-    out.push({from:last.time,to:PLAN_DAY_END,after:last,before:null,mins:gap(last.time,PLAN_DAY_END)});
+  const last=items[items.length-1], end=TravelCore.itemEnd(last);
+  if(end<PLAN_DAY_END&&gap(end,PLAN_DAY_END)>=GAP_MIN)
+    out.push({from:end,to:PLAN_DAY_END,after:last,before:null,mins:gap(end,PLAN_DAY_END)});
   return out;
 }
 const PLAN_Q=[
@@ -3442,8 +3471,8 @@ function planContext(t,onlyIdx){
       (its.length?its.map(x=>`${x.time} ${CAT[x.cat].name} ${x.title}${x.place?'@'+x.place:''}`).join(' / '):'비어 있음');
     /* 어디가 비었고, 그 앞뒤가 어디인지 알려 줘야 이동 거리를 따져 채울 수 있습니다 */
     const fw=freeWindows(d).map(w=>{
-      const a=w.after?`${w.after.title}${w.after.place?'@'+w.after.place:''}`:'하루 시작';
-      const b=w.before?`${w.before.title}${w.before.place?'@'+w.before.place:''}`:'하루 끝';
+      const a=w.after?`${w.after.title}${endPlaceOf(w.after)?'@'+endPlaceOf(w.after):''}`:'하루 시작';
+      const b=w.before?`${w.before.title}${startPlaceOf(w.before)?'@'+startPlaceOf(w.before):''}`:'하루 끝';
       return `    · ${w.from}~${w.to} (${w.mins}분) — 직전: ${a} / 다음: ${b}`;}).join('\n');
     return line+(fw?`\n  [비어 있는 시간]\n${fw}`:'\n  [비어 있는 시간] 없음');
   }).filter(Boolean).join('\n');
@@ -3586,11 +3615,11 @@ function openGapSuggest(prevId){
   const t=trip(curTrip); const f=itemById(prevId); if(!t||!f)return;
   const items=(f.d.items||[]).slice().sort((a,b)=>a.time.localeCompare(b.time));
   const k=items.findIndex(x=>x._id===prevId); const nx=items[k+1]; if(!nx)return;
-  const mins=Math.round((dObj(f.d.date,nx.time)-dObj(f.d.date,f.it.time))/60000);
+  const mins=Math.round((dObj(f.d.date,nx.time)-dObj(f.d.date,TravelCore.itemEnd(f.it)))/60000);
   gapCtx={prev:f.it,next:nx,date:f.d.date,di:dayIndexFor(t,f.d.date),mins};
   openSheet(`<div class="grab"></div><h3>비어 있는 시간</h3>
     <p class="muted small" style="margin:-8px 0 12px">${mdLabel(f.d.date)}(${dowOf(f.d.date)}) ·
-      <b style="color:var(--ink)">${esc(f.it.time)} ~ ${esc(nx.time)}</b> · ${gapText(mins)}</p>
+      <b style="color:var(--ink)">${esc(TravelCore.itemEnd(f.it))} ~ ${esc(nx.time)}</b> · ${gapText(mins)}</p>
     <div class="card" style="padding:12px 13px;background:var(--paper);box-shadow:none">
       <div class="muted small">앞 일정 <b style="color:var(--ink)">${esc(tidyTitle(f.it.title,22))}</b>${f.it.place?' · '+esc(f.it.place):''}</div>
       <div class="muted small" style="margin-top:3px">다음 일정 <b style="color:var(--ink)">${esc(tidyTitle(nx.title,22))}</b>${nx.place?' · '+esc(nx.place):''}</div>
@@ -3619,8 +3648,8 @@ async function runGapSuggest(){
 - 여행지: ${t.place||''}
 - 날짜: ${g.date} (${dowOf(g.date)}요일)
 - 비는 시간: ${g.prev.time} ~ ${g.next.time} (약 ${g.mins}분)
-- 직전 일정: ${g.prev.title}${g.prev.place?' / 위치: '+g.prev.place:''}
-- 다음 일정: ${g.next.title}${g.next.place?' / 위치: '+g.next.place:''}
+- 직전 일정: ${g.prev.title}${endPlaceOf(g.prev)?' / 위치: '+endPlaceOf(g.prev):''}
+- 다음 일정: ${g.next.title}${startPlaceOf(g.next)?' / 위치: '+startPlaceOf(g.next):''}
 - 동행: ${who}
 
 [반드시 지킬 것]
@@ -3645,7 +3674,7 @@ async function runGapSuggest(){
     out.innerHTML=aiBusy('추천한 곳이 실제로 있는지 지도에서 확인하는 중…');
     list=await verifyPlaces(list);
     /* 앞 일정 위치에서 얼마나 걸리는지 실제 좌표로 계산해 함께 보여 줍니다 */
-    const fromRaw=g.prev.place&&kakaoReady?await geocodeSafe(g.prev.place):null;
+    const fromRaw=endPlaceOf(g.prev)&&kakaoReady?await geocodeSafe(endPlaceOf(g.prev)):null;
     const from=(fromRaw&&fromRaw!=='timeout')?fromRaw:null;
     window.__gapList=list;
     const gapHtml=`<div class="eyebrow" style="margin-top:16px">${svg('i-spark','ic')} 추천 ${list.length}가지</div>`
@@ -3768,7 +3797,7 @@ function openAddItem(dayIdx){const t=trip(curTrip);if(!t||!t.days.length){toast(
   const dayOpts=t.days.map((d,i)=>`<option value="${i}" ${i===dayIdx?'selected':''}>${mdLabel(d.date)}(${dowOf(d.date)}) ${dayOrd(i)}</option>`).join('');
   /* 2026-10-26: 제목을 맨 위에, 장소·메모는 접어서 입력 6칸 → 3칸. 예약 문자·사진 추가는 선택 화면 대신 여기 버튼으로 */
   openSheet(`<div class="grab"></div><h3>일정·예약 추가</h3>
-    <div class="add-alt"><button type="button" class="chip-btn" onclick="closeOv();routeTo('paste')">${svg('i-clip','ic')} 예약 문자 붙여넣기</button><button type="button" class="chip-btn" onclick="closeOv();openPhotoAdd(${dayIdx})">${svg('i-camera','ic')} 사진으로 추가</button></div>
+    <div class="add-alt"><button type="button" class="chip-btn" onclick="closeOv();pasteDay=${dayIdx};routeTo('paste')">${svg('i-clip','ic')} 문자·투어 붙여넣기</button><button type="button" class="chip-btn" onclick="closeOv();openPhotoAdd(${dayIdx})">${svg('i-camera','ic')} 사진으로 추가</button></div>
     <label class="fld">무엇을 하나요?</label><input class="input" id="aTitle" placeholder="예: 성산일출봉, 흑돼지 저녁" autofocus maxlength="200">
     <label class="fld">분류</label>${catPicker('aCat','plan')}
     <div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1.5;min-width:0"><label class="fld">날짜</label><select class="input" id="aDay">${dayOpts}</select></div><div style="flex:1;min-width:0"><label class="fld">시간</label><input class="input" id="aTime" type="time" lang="ko-KR" value="${nextSlot(t,dayIdx)}"></div></div>
@@ -3805,6 +3834,7 @@ function openEditItem(id){const f=itemById(id);if(!f)return;const it=f.it;const 
     `<option value="${i}" ${i===curIdx?'selected':''}>${mdLabel(d.date)}(${dowOf(d.date)}) ${dayOrd(i)}</option>`).join('');
   openSheet(`<div class="grab"></div><h3>일정 수정</h3>
     <label class="fld">분류</label>${catPicker('eCat',it.cat)}
+    ${it.cat==='transport'?`<label class="fld">교통수단</label><select class="input" id="eWay">${[['','자동으로'],['plane','비행기'],['train','기차'],['bus','버스'],['ship','배'],['car','자동차']].map(([v,n])=>`<option value="${v}" ${v===(it.way||'')?'selected':''}>${n}</option>`).join('')}</select>`:''}
     <div class="row" style="gap:8px;align-items:flex-start">
       <div style="flex:1.5;min-width:0"><label class="fld">날짜</label><select class="input" id="eDay">${dayOpts}</select></div>
       <div style="flex:1;min-width:0"><label class="fld">시간</label><input class="input" id="eTime" type="time" lang="ko-KR" value="${esc(it.time)}"></div></div>
@@ -3816,6 +3846,7 @@ function openEditItem(id){const f=itemById(id);if(!f)return;const it=f.it;const 
 async function saveEditItem(id){const t=window.__editTripDraft;if(!t)return;const d=t.days.find(d=>d.items.some(i=>i._id===id));if(!d)return;const f={d,it:d.items.find(i=>i._id===id)},it=f.it;
   it.cat=$('eCat').value;it.time=$('eTime').value||it.time;it.title=$('eTitle').value.trim()||it.title;
   it.place=$('ePlace').value.trim();it.sub=$('eSub').value.trim();it.map=!!it.place;
+  if($('eWay')){if($('eWay').value)it.way=$('eWay').value;else delete it.way;}
   takeGeo('ePlace',it,t);
   /* 날짜가 바뀌었으면 그 날로 옮깁니다 */
   const newIdx=parseInt(($('eDay')||{}).value);
@@ -4139,16 +4170,27 @@ const SMS=`[예시 호텔] 예약안내 (화면 체험용)
 * 체크아웃시간 : 11:00 까지
 제주특별자치도 제주시`;
 let parsed=null;
+let pasteDay=null;      /* 어느 날의 [일정 추가]에서 왔는지 */
 function renderPaste(){parsed=null;
-  $('paste').innerHTML=`<p class="muted small" style="margin:6px 2px 12px"><b style="color:var(--ink)">예약 확인 문자·메일</b>을 그대로 붙여넣으면 필요한 항목만 골라 자동 정리합니다.<br>항공·기차·버스·숙박·렌트카·입장권·공연·식당 예약 모두 됩니다.</p>
-    <textarea class="input" id="pbox" placeholder="여기에 예약 확인 문자를 붙여넣으세요…"></textarea>
-    ${aiQuotaNote()}
-    <button class="btn brand" onclick="aiPaste()">${svg('i-spark','ic')} AI로 정리하기</button>
-    <div style="height:10px"></div>
-    <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="$('pbox').value=SMS">예시 넣기</button>
-      <button class="btn ghost" style="flex:1" onclick="parsePaste()">간단 정리</button></div>
-    <div id="pstat"></div><div id="pres"></div>
-    <div style="height:14px"></div>`+hintBox('i-check','<span class="t">개인정보 보호</span>붙여넣은 <b>원문 전체는 저장하지 않고</b>, 꼭 필요한 항목만 추출해 저장합니다.');}
+  $('paste').innerHTML=`<label class="fld" for="pbox">예약 문자나 투어 상품 글</label>
+    <textarea class="input" id="pbox" placeholder="예약 확인 문자·메일이나 투어 상품 페이지의 글을 붙여넣어 주세요" oninput="pasteLook()"></textarea>
+    <div id="pgo"></div><div id="pstat"></div><div id="pres"></div>
+    <div style="height:14px"></div>`+hintBox('i-check','<span class="t">개인정보 보호</span>붙여넣은 <b>원문 전체는 저장하지 않고</b>, 꼭 필요한 항목만 추출해 저장합니다.');
+  window.__tourLink='';pasteLook();}
+/* 붙여넣은 것에 맞춰 아래 버튼을 바꿉니다. 링크만으로는 내용을 읽을 수 없어 다음에 할 일을 알려 줍니다 */
+function pasteLook(){const box=$('pgo'), k=TravelCore.pasteKind($('pbox').value);
+  if(k.url)window.__tourLink=k.url;
+  const mode=k.kind==='link'?'link':'read'; if(box.dataset.k===mode)return; box.dataset.k=mode; $('pstat').innerHTML='';
+  /* 아이폰 사파리에는 웹 페이지의 '전체 선택'이 없어, 손가락으로 쓰는 기기에는 캡처를 먼저 권합니다 (2026-12-22 확인) */
+  const touch=matchMedia('(pointer:coarse)').matches, open=c=>`<button class="btn ${c}" onclick="openExt(window.__tourLink)">${svg('i-ext','ic')} 상품 페이지 열기</button>`,
+    pick=c=>`<label class="btn ${c}" for="tuFiles">${svg('i-camera','ic')} 캡처한 사진 올리기</label>`;
+  box.innerHTML=mode==='link'?`<div class="rd"><b>링크만으로는 내용을 읽을 수 없어요</b><p>${touch?'상품 페이지에서 코스를 모두 펼친 뒤 조금씩 겹치게 캡처해 올려 주세요. 5장까지 함께 올릴 수 있어요.':'상품 페이지에서 코스를 모두 펼친 뒤 글을 모두 복사해 위 칸에 붙여넣어 주세요. 캡처한 사진도 5장까지 올릴 수 있어요.'} 링크는 일정에 함께 넣어 둘게요.</p></div>
+      ${aiQuotaNote()}${open(touch?'ghost':'brand')}<div style="height:10px"></div>${pick(touch?'brand':'ghost')}
+      <input type="file" id="tuFiles" accept="image/*" multiple hidden onchange="tourPhotos(this.files)">`
+    :`${aiQuotaNote()}<button class="btn brand" onclick="aiPaste()">${svg('i-spark','ic')} AI로 정리하기</button>
+      <div style="height:10px"></div>
+      <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="$('pbox').value=SMS;pasteLook()">예시 넣기</button>
+        <button class="btn ghost" style="flex:1" onclick="parsePaste()">간단 정리</button></div>`;}
 function aiPaste(){
   var txt=($('pbox').value||'').trim();
   if(!txt){toast('먼저 내용을 붙여넣어 주세요.');return;}
@@ -4156,10 +4198,12 @@ function aiPaste(){
   st.innerHTML='<div class="card" style="margin-top:12px"><b>AI가 내용을 정리하는 중…</b>'
     +'<div class="muted small" style="margin-top:4px">보통 3~10초 걸립니다</div></div>';
   if(!(window.FB&&window.FB.readText)){st.innerHTML='<div class="err">AI 기능을 불러오지 못했습니다.</div>';return;}
-  window.FB.readText(txt).then(function(j){
+  var isTour=TravelCore.pasteKind(txt).kind==='tour';
+  window.FB.readText(txt,isTour?'tour':'').then(function(j){
+    if(isTour){tourRead(j,TravelCore.pasteKind(txt).url||window.__tourLink);return;}
     var r=aiToSegs(j);
     if(!r.segs.length)throw new Error('예약 정보를 찾지 못했어요');
-    ocrKind=r.kind; ocrGuess=r.segs; ocrPlaces=[]; ocrDay=curDay;
+    ocrKind=r.kind; ocrGuess=r.segs; ocrPlaces=[]; ocrDay=pasteDay===null?curDay:pasteDay;
     st.innerHTML='';
     closeOv();
     openSheet('<div class="grab"></div><h3>AI가 정리했어요</h3>'
@@ -4174,6 +4218,64 @@ function aiPaste(){
       +'<button class="lnk" onclick="showAiDebug()">자세한 내용 보기</button></div>';
   });}
 
+/* ── 투어 확인 창 (v12.7.0): 이름 · 날짜 · 만나는 곳 · 코스 ── */
+let tourDraft=null;
+function tourRead(j,link){const u=TravelCore.cleanTour(j);if(!u.name&&!u.meet.length&&!u.course.length)throw new Error('투어 내용을 찾지 못했어요');
+  if(!$('pstat')||!document.querySelector('#paste.active'))return;      /* 기다리다 다른 화면으로 갔으면 창을 띄우지 않습니다 */
+  $('pstat').innerHTML='';openTourForm(u,link||'');}
+async function tourPhotos(files){const list=[...(files||[])].slice(0,5),st=$('pstat'),link=window.__tourLink;if(!list.length||st.dataset.busy)return;
+  st.dataset.busy='1';st.innerHTML='<div class="rd2" role="status"><i></i>상품을 읽는 중</div>';
+  try{tourRead(await window.FB.readText('','tour',await Promise.all(list.map(prepImage))),link);}
+  catch(e){const r=/투어 내용/.test(e&&e.message)?{t:'투어 내용을 찾지 못했어요',d:'만나는 곳과 코스가 보이는 화면을 캡처해 다시 올려 주세요.'}:aiFailReason((e&&e.message)||e);st.innerHTML='<div class="rd" role="alert"><b>'+esc(r.t)+'</b><p>'+esc(r.d)+'</p></div><button class="txt2" onclick="openAddItem(pasteDay===null?curDay:pasteDay)">직접 적기</button>';}
+  finally{delete st.dataset.busy;if($('tuFiles'))$('tuFiles').value='';}}
+function openTourForm(u,link){
+  const t=trip(curTrip);if(!t)return;
+  const di=pasteDay!==null&&t.days[pasteDay]?pasteDay:(!viewAll&&t.days[curDay]?curDay:t.days.length===1?0:-1);
+  tourDraft={u,link:TravelCore.safeURL(link),di,pick:u.meet.length===1?0:-1,near:-1,touched:false};
+  openSheet(`<div class="grab"></div><h3>투어를 읽었어요</h3>
+    <label class="fld" for="tuName">이름</label><textarea class="input" id="tuName" rows="2" maxlength="100">${esc(u.name)}</textarea>
+    <span class="fld" id="tuDayL">날짜</span>${t.days.length<=4?`<div class="dayp" role="radiogroup" aria-labelledby="tuDayL">${t.days.map((d,i)=>`<button type="button" role="radio" data-d="${i}" onclick="tourDay(${i})">${Number(d.date.slice(5,7))}/${Number(d.date.slice(8))} ${dowOf(d.date)}</button>`).join('')}</div>`
+      :`<select class="input" id="tuDay" aria-labelledby="tuDayL" onchange="tourDay(+this.value)"><option value="-1">날짜 고르기</option>${t.days.map((d,i)=>`<option value="${i}">${mdLabel(d.date)}(${dowOf(d.date)}) ${dayOrd(i)}</option>`).join('')}</select>`}
+    <span class="fld" id="tuMeetL">만나는 곳</span>${u.meet.length?`<div class="meet" role="radiogroup" aria-labelledby="tuMeetL">${u.meet.map((m,i)=>`<button type="button" role="radio" data-m="${i}" onclick="tourMeet(${i})"><i></i><span><b>${esc(m.place)}</b><small></small></span><strong>${esc(m.time)}</strong></button>`).join('')}</div>${u.meet.length>1?'<p class="tnote">예약할 때 고른 곳이 있으면 그곳으로 맞춰 주세요</p>':''}`
+      :`<input class="input" id="tuPlace" placeholder="예: 해운대역 5번 출구" maxlength="80">`}
+    <div id="tuTimeBox" hidden><label class="fld" for="tuTime">만나는 시각</label>${whenInput('time','tuTime','','')}</div>
+    ${u.course.length?`<span class="fld">코스</span>${courseList(u.course)}`:''}
+    <details class="more" id="tuMore"><summary>예약번호, 문의 전화 더 적기</summary>
+      <label class="fld" for="tuResv">예약번호</label><input class="input" id="tuResv" maxlength="60">
+      <label class="fld" for="tuTel">문의 전화</label><input class="input" id="tuTel" type="tel" value="${esc(u.tel)}" maxlength="40"></details>
+    ${doneBtn('tuDone','saveTour()','일정에 넣기')}`);
+  paintTour();nearMeet();}
+function tourDay(i){tourDraft.di=i;paintTour();nearMeet();}
+function tourMeet(i){tourDraft.pick=i;tourDraft.touched=true;paintTour();}
+function paintTour(){const T=tourDraft,t=trip(curTrip);if(!T||!t||!$('tuName'))return;
+  document.querySelectorAll('.dayp button').forEach(b=>{const on=+b.dataset.d===T.di;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+  if($('tuDay'))$('tuDay').value=T.di;
+  document.querySelectorAll('.meet button').forEach(b=>{const i=+b.dataset.m,on=i===T.pick,m=T.u.meet[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',on);
+    const s=[m.drop?m.drop+'에 내려요':T.u.meet.some(x=>x.drop)?'내리는 시각은 못 읽었어요':'',i===T.near?'숙소에서 가장 가까워요':''].filter(Boolean).join(', '),e=b.querySelector('small');e.textContent=s;e.hidden=!s;});
+  const m=T.u.meet[T.pick];$('tuTimeBox').hidden=T.u.meet.length?!(m&&!m.time):false;
+  const d=t.days[T.di],l=document.querySelector('#tuDone .lbl');if(l&&d)l.lastChild.textContent=' '+Number(d.date.slice(5,7))+'월 '+Number(d.date.slice(8))+'일에 넣기';}
+/* 전날 밤 숙소를 알고, 한 곳이 뚜렷하게 가까울 때만 먼저 골라 둡니다. 직접 고른 뒤에는 바꾸지 않습니다 */
+async function nearMeet(){const T=tourDraft,t=trip(curTrip);if(!T||!t||T.u.meet.length<2||T.di<0||!kakaoReady)return;
+  const di=T.di,before=t.days.slice(0,di).flatMap(d=>(d.items||[]).slice().sort((a,b)=>a.time.localeCompare(b.time))).filter(i=>i.cat==='stay'&&placeOf(i)),st=before[before.length-1];
+  let near=-1;
+  if(st&&!/체크아웃|퇴실/.test(st.title)){try{
+    const h=await geocode(placeOf(st)),g=await Promise.all(T.u.meet.map(m=>geocode(m.place)));
+    if(h&&g.every(Boolean)){const o=g.map((x,i)=>[haversine(h,x),i]).sort((a,b)=>a[0]-b[0]);if(o[1][0]-o[0][0]>2)near=o[0][1];}}catch(_){}}
+  if(tourDraft!==T||T.di!==di)return;
+  T.near=near;if(!T.touched)T.pick=near;paintTour();}
+async function saveTour(){const T=tourDraft,t=trip(curTrip);if(!T||!t||!sheetIsCurrent($('tuName')))return;
+  const name=$('tuName').value.replace(/\s+/g,' ').trim(),m=T.u.meet[T.pick]||{},place=m.place||(($('tuPlace')||{}).value||'').trim(),time=m.time||$('tuTime').value;
+  const stop=(e,msg)=>{e.scrollIntoView({block:'center'});if(e.focus)e.focus({preventScroll:true});toast(msg);};
+  if(!name)return stop($('tuName'),'이름을 적어 주세요');
+  if(!t.days[T.di])return stop($('tuDay')||document.querySelector('.dayp button'),'날짜를 골라 주세요');
+  if(T.u.meet.length&&T.pick<0)return stop(document.querySelector('.meet button'),'만나는 곳을 골라 주세요');
+  if(!time)return stop($('tuTime'),'만나는 시각을 골라 주세요');
+  const resv=$('tuResv').value.trim(),tel=$('tuTel').value.trim();
+  const obj={_id:uid(),cat:'ticket',time,title:name,place,tel,sub:[m.drop?m.drop+'에 내려요':'',resv?'예약번호 '+resv:''].filter(Boolean).join(' · '),
+    tour:{link:T.link,early:T.u.early,drop:m.drop||'',meal:T.u.meal,course:T.u.course},by:ME.name,createdBy:ME.uid,comments:[],map:!!place};
+  const res=screenDups(t,[{di:T.di,resv,obj}]);tourDraft=null;window.__tourLink='';pasteDay=null;
+  if(res.dups.length){askDup(t,res);return;}
+  await commitPlan(t,res.fresh);}
 function parsePaste(){const txt=$('pbox').value.trim();if(!txt){toast('먼저 문자를 붙여넣어 주세요.');return;}
   const dm=txt.match(/(\d{4})[년.\-\/ ]+(\d{1,2})[월.\-\/ ]+(\d{1,2})/);
   const iso=dm?`${dm[1]}-${String(dm[2]).padStart(2,"0")}-${String(dm[3]).padStart(2,"0")}`:null;
@@ -4259,7 +4361,7 @@ function tripRoute(t){
   const out=[];
   (t&&t.days||[]).forEach((d,di)=>{
     (d.items||[]).slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(it=>{
-      const q=placeOf(it); if(!q)return;
+      const q=endPlaceOf(it); if(!q)return;
       if(ROUTE_CATS.indexOf(it.cat)<0)return;
       const last=out[out.length-1];
       if(last&&last.q===q)return;                 // 같은 곳이 이어지면 한 번만
@@ -6580,7 +6682,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.6.2 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.7.0 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

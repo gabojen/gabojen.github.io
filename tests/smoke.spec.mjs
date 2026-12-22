@@ -606,3 +606,53 @@ test('사진·직접 추가: 서버를 기다리지 않고 바로 보이고, 실
   expect(await page.locator('.unsv').count()).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('항공편: 도시 지도 대신 두 공항과 시각이 나오고, 길찾기는 출발 공항, 비는 시간은 도착부터 (v12.7.0)', async ({ page }) => {
+  const day = n => { const d = new Date(Date.now() + n * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const fly = { ...ITEM('f1', 'transport', '09:15', '제주 → 부산', '부산'), sub: '예약번호 56KULG · 도착 10:30', map: true };
+  const errors = await boot(page, { trips: [TRIP('trip1', '부산', day(20), day(21), [fly, { ...ITEM('h1', 'stay', '15:00', '해운대 호텔', '해운대 호텔'), map: true }, { ...ITEM('c1', 'transport', '18:00', '숙소 → 식당 (자가용)', '광안리'), map: true }])] });
+  await page.evaluate(() => { openTrip('trip1'); selDay(0); window.__go = []; kakaoRoute = p => window.__go.push(p); });
+  const f = page.locator('#detail .stop[data-id="f1"]');
+  await expect(f.locator('.ride')).toContainText('제주공항'); await expect(f.locator('.ride')).toContainText('김해공항'); await expect(f.locator('.ride')).toContainText('1시간 15분');
+  await expect(f.locator('.map')).toHaveCount(0); await expect(f.locator('.mk use')).toHaveAttribute('href', '#i-plane'); await expect(f.locator('.pl.shut')).toBeHidden();
+  await expect(page.locator('#detail .stop[data-id="h1"] :is(.map,.nomap)')).toHaveCount(1); await expect(page.locator('#detail .stop[data-id="c1"] :is(.map,.nomap)')).toHaveCount(1);
+  await expect(page.locator('#detail')).toContainText('4시간 30분 비어 있어요');
+  const leg = page.locator('#detail .leg').first(); await expect(leg).toHaveAttribute('data-from', '김해국제공항');
+  await f.locator('.go2').click(); await expect.poll(() => page.evaluate(() => window.__go)).toEqual(['제주국제공항']);
+  await f.locator('.rh').click(); await expect(f.locator('.pl.shut')).toHaveText('10:30 도착');
+  for (const w of [320, 393, 1440]) { await page.setViewportSize({ width: w, height: 852 }); await page.evaluate(() => { openRows = {}; renderDetail(); });
+    expect(await page.evaluate(() => { const r = document.querySelector('.ride').getBoundingClientRect(); return [...document.querySelectorAll('.ride *')].filter(e => e.getBoundingClientRect().right > r.right + 1).length; }), '넘침 ' + w).toBe(0); }
+  /* 틀리게 알아봤을 때 직접 고치기 */
+  await page.evaluate(() => openEditItem('f1')); await page.locator('#eWay').selectOption('car'); await page.locator('#eDone .btn').click();
+  await expect.poll(() => page.evaluate(() => (window.__saved.at(-1) || { days: [{ items: [{}] }] }).days[0].items[0].way)).toBe('car');
+  expect(errors).toEqual([]);
+});
+
+test('투어: 링크만 넣으면 다음 할 일을 알려 주고, 상품 글을 넣으면 확인 뒤 한 줄로 들어간다 (v12.7.0)', async ({ page }) => {
+  const day = n => { const d = new Date(Date.now() + n * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const errors = await boot(page, { trips: [TRIP('trip1', '부산', day(20), day(21), [ITEM('p1', 'plan', '20:00', '야경')])] });
+  await page.evaluate(() => { window.__kind = []; FB.readText = async (t, k) => { window.__kind.push(k); return { name: '[부산] 스카이캡슐 · 감천문화마을 투어', meet: [{ place: '부산역 1번 출구', time: '08:40', drop: '18:00' }, { place: '해운대역 5번 출구', time: '09:40', drop: '19:10' }], early: 10, course: [{ name: '스카이캡슐', min: 180 }, { name: '감천문화마을', min: 70 }], meal: '점심은 각자 먹어요', tel: '' }; };
+    openTrip('trip1'); openAddItem(1); });
+  await page.locator('.add-alt button', { hasText: '문자·투어 붙여넣기' }).click();
+  await page.locator('#pbox').fill('https://experiences.myrealtrip.com/products/3881177');
+  await expect(page.locator('#pgo')).toContainText('링크만으로는 내용을 읽을 수 없어요'); await expect(page.locator('#pgo')).not.toContainText('AI로 정리하기');
+  /* 휴대폰은 캡처 여러 장으로 — 못 읽으면 다음 할 일을 알려 줍니다 */
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), shot = n => ({ name: n, mimeType: 'image/png', buffer: png });
+  await page.evaluate(() => { window.__rt = FB.readText; FB.readText = async (t, k, f) => { window.__pics = [k, f.length]; return {}; }; });
+  await page.locator('#tuFiles').setInputFiles([shot('a.png'), shot('b.png')]);
+  await expect(page.locator('#pstat')).toContainText('투어 내용을 찾지 못했어요'); expect(await page.evaluate(() => window.__pics)).toEqual(['tour', 2]);
+  await page.evaluate(() => { FB.readText = window.__rt; });
+  await page.locator('#pbox').fill('부산 스카이캡슐 투어 코스 만나는 장소 하차 안내 '.repeat(20));
+  await page.locator('#pgo button', { hasText: 'AI로 정리하기' }).click();
+  await expect(page.locator('#ovc h3')).toHaveText('투어를 읽었어요'); expect(await page.evaluate(() => window.__kind)).toEqual(['tour']);
+  await expect(page.locator('.dayp .on')).toHaveCount(1); await expect(page.locator('.meet .on')).toHaveCount(0);
+  await page.locator('#tuDone .btn').click(); await expect(page.locator('#toast')).toContainText('만나는 곳을 골라 주세요'); expect(await page.evaluate(() => window.__saved.length)).toBe(0);
+  await page.locator('.meet button', { hasText: '해운대역' }).click(); await page.locator('#tuDone .btn').click();
+  const it = await page.evaluate(async () => { for (let i = 0; i < 40 && !window.__saved.length; i++) await new Promise(r => setTimeout(r, 50)); return window.__saved.at(-1).days[1].items[0]; });
+  expect([it.cat, it.time, it.title, it.place, it.sub, it.tour.link, it.tour.course.length]).toEqual(['ticket', '09:40', '스카이캡슐, 감천문화마을 투어', '해운대역 5번 출구', '19:10에 내려요', 'https://experiences.myrealtrip.com/products/3881177', 2]);
+  await page.evaluate(() => selDay(1));
+  const row = page.locator('#detail .stop', { hasText: '스카이캡슐, 감천' });
+  await expect(row.locator('.tm')).toContainText('투어'); await expect(row.locator('.map')).toHaveCount(1); await expect(row.locator('.crs li')).toHaveCount(2);
+  await expect(row).toContainText('출발 10분 전까지 오세요'); await expect(row).toContainText('상품 보기'); await expect(row).not.toContainText('이용권');
+  expect(errors).toEqual([]);
+});

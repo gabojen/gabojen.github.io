@@ -70,8 +70,12 @@ window.applyTheme=function(t,save){roadTheme(t,save);
   document.querySelectorAll('.road[data-scene]').forEach(x=>{x.setAttribute('style',sceneStyle(x.dataset.scene));});roadFrame();};
 
 /* ── 길 위의 한 줄 ── */
-function stopIcon(i){return i.cat==='transport'?({train:'i-train',plane:'i-plane',bus:'i-bus',ship:'i-ship',car:'i-car',route:'i-route'})[TravelCore.transportKind(i.title,i.sub,i.place)]:(CAT[i.cat]||CAT.plan).icon;}
-function stopHead(i,st){return `<span class="tm"><b>${esc(i.time)}</b>${st==='next'?'<em>다음 일정</em>':esc((CAT[i.cat]||CAT.plan).name)}${st==='past'?'<span class="was">지남</span>':''}</span><span class="nm">${esc(i.title)}</span>${(i.place&&i.place!==i.title)||i.sub?`<span class="pl">${esc([i.place===i.title?'':i.place,i.sub].filter(Boolean).join(', '))}</span>`:''}`;}
+function stopIcon(i){return i.cat==='transport'?({train:'i-train',plane:'i-plane',bus:'i-bus',ship:'i-ship',car:'i-car',route:'i-route'})[i.way||(TravelCore.rideOf(i)||{}).kind||TravelCore.transportKind(i.title,i.sub,i.place)]:(CAT[i.cat]||CAT.plan).icon;}
+/* 타고 가는 일정은 접었을 때만 도착 시각을 적습니다. 펼치면 두 곳을 잇는 판에 모두 나옵니다 */
+function stopSub(i){const r=TravelCore.rideOf(i);
+  if(r){const s=[r.arr?r.arr+' 도착':'',r.rest].filter(Boolean).join(', ');return s?`<span class="pl shut">${esc(s)}</span>`:'';}
+  return (i.place&&i.place!==i.title)||i.sub?`<span class="pl">${esc([i.place===i.title?'':i.place,i.sub].filter(Boolean).join(', '))}</span>`:'';}
+function stopHead(i,st){return `<span class="tm"><b>${esc(i.time)}</b>${st==='next'?'<em>다음 일정</em>':(i.tour?'투어':esc((CAT[i.cat]||CAT.plan).name))}${st==='past'?'<span class="was">지남</span>':''}</span><span class="nm">${esc(i.title)}</span>${stopSub(i)}`;}
 const CHEV=svg('i-down','ic chev');
 function msgStop(icon,name,text,btn){return `<div class="stop msg"><span class="mk">${svg(icon)}</span><div class="rh"><span class="nm">${name}</span><span class="pl">${text}</span></div>${btn||''}</div>`;}
 function txtBtn(icon,label,action){return `<button class="txt" onclick="${action}">${icon?svg(icon):''}${label}</button>`;}
@@ -135,12 +139,13 @@ expandAllDays=function(on){
 selDay=function(i){viewAll=false;curDay=i;openRows={};openDays={};renderDetail();};
 selAll=function(){viewAll=true;openRows={};openDays={};renderDetail();};
 function legHTML(a,b,ds){
-  const from=placeOf(a),to=placeOf(b); if(!from||!to||from===to)return '';
-  const gap=Math.round((dObj(ds,b.time)-dObj(ds,a.time))/60000);
+  if(!b)return '';
+  const from=endPlaceOf(a),to=startPlaceOf(b); if(!from||!to||from===to)return '';
+  const gap=Math.round((dObj(ds,b.time)-dObj(ds,TravelCore.itemEnd(a)))/60000);
   return `<div class="leg hidden" data-from="${esc(from)}" data-to="${esc(to)}" data-name="${esc(b.title||'')}" data-gap="${gap}"></div>`;
 }
 function gapHTML(a,b,ds){
-  if(!b)return '';const gap=Math.round((dObj(ds,b.time)-dObj(ds,a.time))/60000);
+  if(!b)return '';const gap=Math.round((dObj(ds,b.time)-dObj(ds,TravelCore.itemEnd(a)))/60000);
   return gap>=GAP_MIN&&dObj(ds,b.time)>new Date()?`<div class="gapline"><span>${gapText(gap)} 비어 있어요</span>${txtBtn('i-spark','추천받기',`openGapSuggest('${jt(a._id)}')`)}</div>`:'';
 }
 function stopRow(i,di,ds,nextId,after,over){

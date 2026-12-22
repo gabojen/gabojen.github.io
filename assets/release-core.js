@@ -299,6 +299,63 @@
     if (/[가-힣]{2,}역(?=$|[\s·,.()→-]|에서|까지|으로|도착|출발)/.test(s) && !/(지역|구역|영역)(?=$|\s)/.test(s)) return 'train';
     return 'route';
   }
+  /* ── 타고 가는 일정 (v12.7.0) ─────────────────────────────
+     "제주 → 부산"을 도착 도시의 시청 지도로 보여 주면 길찾기도 거리도 틀립니다. 두 곳과 시각을 나눠 읽습니다. */
+  const AIRPORTS={'제주':['제주공항','제주국제공항'],'부산':['김해공항','김해국제공항'],'김해':['김해공항','김해국제공항'],'김포':['김포공항','김포국제공항'],'인천':['인천공항','인천국제공항'],
+    '대구':['대구공항','대구국제공항'],'광주':['광주공항','광주공항'],'청주':['청주공항','청주국제공항'],'여수':['여수공항','여수공항'],'울산':['울산공항','울산공항'],'포항':['포항경주공항','포항경주공항'],'포항경주':['포항경주공항','포항경주공항'],
+    '사천':['사천공항','사천공항'],'진주':['사천공항','사천공항'],'양양':['양양공항','양양국제공항'],'무안':['무안공항','무안국제공항'],'군산':['군산공항','군산공항'],'원주':['원주공항','원주공항']};
+  const airportKey=s=>String(s||'').replace(/\s+/g,'').replace(/(국제|국내)?공항.*$/,'').replace(/\(.*$/,'');
+  /* 서울은 김포인지 인천인지 알 수 없으므로 고르지 않습니다 */
+  function airportOf(name){
+    const k=airportKey(name), a=AIRPORTS[k];
+    if(a)return {label:a[0],place:a[1],home:true};
+    if(k==='서울')return {label:'서울',place:'',home:true,ask:true};
+    return {label:String(name||'').trim(),place:/공항/.test(name||'')?String(name).trim():'',home:false};
+  }
+  const mins=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:NaN;};
+  const hhmm=t=>{const m=/(\d{1,2}):(\d{2})/.exec(String(t||''));return m&&+m[1]<24&&+m[2]<60?m[1].padStart(2,'0')+':'+m[2]:'';};
+  function rideOf(it){
+    if(!it||it.cat!=='transport')return null;
+    const m=/^\s*(.{1,40}?)\s*(?:→|➝|⇒|->|–|—)\s*(.{1,60}?)\s*$/.exec(String(it.title||''));if(!m)return null;
+    const from=m[1].trim(), to=m[2].replace(/\s*\([^()]*\)\s*$/,'').replace(/\s+[A-Z][A-Z0-9]\s?\d{2,4}$/,'').trim();
+    if(!from||!to||from==='출발'||to==='도착'||/→|➝|⇒|->/.test(to))return null;
+    const sub=String(it.sub||''), resv=(/예약번호\s*:?\s*([A-Za-z0-9][A-Za-z0-9-]*)/.exec(sub)||[])[1]||'', arr=hhmm((/도착\s*(\d{1,2}:\d{2})/.exec(sub)||[])[1]);
+    const A=airportOf(from), B=airportOf(to);
+    let kind=it.way||transportKind(it.title,sub,it.place);
+    if(kind==='route'&&A.home&&B.home){
+      if(/^(?=.*[A-Za-z])[A-Za-z0-9]{6}$/.test(resv))kind='plane';          /* 항공 예약번호는 영문이 섞인 여섯 자리입니다 */
+      else if(!/^제주/.test(from)&&!/^제주/.test(to))return null;            /* 직접 운전해 가는 길일 수 있어 지도를 남깁니다 */
+    }else if(kind==='route')return null;
+    if(kind==='car')return null;
+    const plane=kind==='plane', st=x=>/(역|터미널|항|공항|정류장|선착장)$/.test(x.replace(/\s*\(.*$/,''))?x:'';
+    const gap=mins(arr)-mins(it.time), rest=sub.split(/\s*·\s*/).filter(x=>x&&!/^예약번호\s*:?\s*[A-Za-z0-9-]+$/.test(x)&&!/^도착\s*\d{1,2}:\d{2}$/.test(x)).join(' · ');
+    return {kind,from:plane?A.label:from,to:plane?B.label:to,dep:it.time,arr,resv,rest,
+      mins:gap>0&&(!plane||(A.home&&B.home))?gap:0, askStart:plane&&!!A.ask,
+      startPlace:plane?A.place:st(from), endPlace:plane?B.place:(st(to)||String(it.place||'').trim()||to)};
+  }
+  /* 일정이 끝나는 시각 — 비는 시간과 '빠듯해요'는 출발이 아니라 여기서부터 셉니다 */
+  function itemEnd(it){
+    const r=rideOf(it), e=hhmm(r?r.arr:it&&it.tour&&it.tour.drop);
+    return e&&mins(e)>mins(it.time)?e:(it&&it.time)||'';
+  }
+  /* ── 여행사 투어 (v12.7.0) — AI 가 읽은 값을 저장할 모양으로. 없는 값은 비워 두고 지어내지 않습니다 */
+  function cleanTour(j){
+    const s=(v,n)=>String(v==null||typeof v==='object'?'':v).replace(/\s+/g,' ').trim().slice(0,n), num=(v,max)=>{const n=Math.round(+v);return n>0&&n<=max?n:0;};
+    const list=v=>Array.isArray(v)?v.filter(record):[];
+    /* 내리는 시각은 근거 줄이 있을 때만 받습니다 — 캡처에서 잘린 18:30 을 AI 가 18:20 으로 지어낸 일이 있습니다 (2026-12-22) */
+    const lines=j&&Array.isArray(j.drops)?j.drops.map(v=>s(v,120)).join(' | '):null;
+    const seen=t=>{if(!t||lines===null)return t;const [h,m]=t.split(':').map(Number),mm=String(m).padStart(2,'0');return new RegExp('(^|\\D)0?('+h+'|'+(h%12||12)+')\\s*(:\\s*'+mm+'(?!\\d)|시\\s*'+(m?'0?'+m+'\\s*분'+(m===30?'|시\\s*반':''):'(?!\\s*\\d)')+')').test(lines)?t:'';};
+    const meet=list(j&&j.meet).map(m=>({place:s(m.place,80).replace(/^(KTX|SRT)\s+/i,''),time:hhmm(m.time),drop:seen(hhmm(m.drop))})).filter(m=>m.place).slice(0,8);
+    return {name:s(j&&j.name,100).replace(/^(\[[^\]]*\]\s*)+/,'').replace(/\s*·\s*/g,', '),meet,early:num(j&&j.early,120),
+      course:list(j&&j.course).map(c=>({name:s(c.name,60),min:num(c.min,1440)})).filter(c=>c.name).slice(0,15),meal:s(j&&j.meal,40),tel:s(j&&j.tel,40)};
+  }
+  /* 붙여넣은 것이 링크 하나뿐인지, 투어 상품 글인지 */
+  function pasteKind(text){
+    const t=String(text||'').trim(), url=safeURL((/https?:\/\/[^\s<>"']+/.exec(t)||[])[0]||''), rest=t.replace(/https?:\/\/[^\s<>"']+/g,' ').trim();
+    if(url&&rest.length<40)return {kind:'link',url};
+    const tour=rest.length>300&&/투어/.test(rest)&&/만나는|미팅|집결|픽업|하차/.test(rest)&&/코스|소요|일정/.test(rest);
+    return {kind:tour?'tour':'text',url};
+  }
   /* ── 장소 이름 판정 (v12.6.0) ─────────────────────────────
      카카오 검색은 모르는 이름에도 '비슷한 1등'을 돌려줍니다. "할머니댁"을 적으면 가평의 다른 숙소가 나왔습니다.
      그래서 이름이 확실히 맞을 때만 받아들이고, 아니면 '모름'(null)으로 둡니다. 틀린 지도보다 없는 지도가 낫습니다. */
@@ -368,5 +425,5 @@
     }
     return addrHit||null;
   }
-  return { isOwnPlace, matchPlace, titlePlace, pickScene, transportKind, firstPlaceKind, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, titlePlace, pickScene, transportKind, firstPlaceKind, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
 });

@@ -387,3 +387,29 @@ body.kb-up :is(.sheet,#ocrOut)>:is(.btn.brand,.donebtn):last-child{position:rela
 .region-picker .input{margin:0}
 /* PC 에서도 분류는 세 개씩 두 줄. 여섯 개를 한 줄에 놓으면 글자가 버튼 끝에 닿습니다 */
 .sheet .cat-pick:not(.kinds){grid-template-columns:repeat(3,1fr)}
+
+/* ── 타고 가는 일정과 투어 (v12.7.0) ── */
+.road .stop.open .pl.shut{display:none}
+.ride{container-type:inline-size;margin:0 0 8px;padding:16px;border-radius:14px;background:var(--navbg);color:var(--ink)}
+.ride .rt{display:grid;grid-template-columns:auto minmax(56px,1fr) auto;column-gap:10px;align-items:center}
+.road .ride .t,.ride .t{padding:0;margin:0;font-size:22px;font-weight:800;line-height:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.road .ride .nm2,.ride .nm2{font-size:17px;overflow-wrap:anywhere}
+.ride .p{font-size:14px;line-height:20px;color:var(--ink-2);font-weight:500}.ride .d{font-size:14px;line-height:20px;color:var(--muted);text-align:center;white-space:nowrap}.ride .r{text-align:right}
+.fly{position:relative;height:28px}.fly .arc{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--road);stroke-width:2}.fly .arc path{vector-effect:non-scaling-stroke}
+.fly i{position:absolute;left:50%;top:14px;width:24px;height:24px;margin:-12px 0 0 -12px;background:var(--navbg);display:grid;place-items:center;color:var(--road)}.fly i.plane{top:8px}
+.fly i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.fly i.plane svg{transform:rotate(45deg)}
+.ride .ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.road .ride .go2{min-height:44px;margin-left:auto;padding:0 14px;border:0;border-radius:99px;background:var(--ink);color:var(--paper);font:800 14px/1 var(--font-body);white-space:nowrap;cursor:pointer}
+.road .ride .rv{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:6px;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font-family:var(--font-body);cursor:pointer}
+.ride .rv small{grid-column:1/-1;font-size:14px;line-height:18px;font-weight:500;color:var(--muted)}.ride .rv b{font-size:17px;line-height:22px;font-weight:800;overflow-wrap:anywhere}.ride .rv svg{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2}
+@container (max-width:230px){.road .ride .t:not(.nm2){font-size:20px}.ride .rt{column-gap:6px;grid-template-columns:auto minmax(40px,1fr) auto}}
+.crs{list-style:none;margin:0;padding:0}.crs li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:22px;list-style:none}.crs b{font-weight:800}.crs span{font-size:14px;color:var(--muted);white-space:nowrap}
+.tnote{margin:8px 0 12px!important;font-size:14px!important;line-height:20px;color:var(--muted)}.xd .tnote.on{margin:0 0 4px!important;color:var(--ink)}
+.sheet .crs{margin-bottom:8px}.sheet span.fld{display:block}#tuName{height:76px;min-height:0;resize:none}
+.dayp{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px;margin-bottom:16px}.dayp button{height:48px;border:1px solid var(--line-2);border-radius:12px;background:var(--card);color:var(--ink);font:800 15px var(--font-body);cursor:pointer}.dayp .on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.meet{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;margin-bottom:16px}.meet:has(+.tnote){margin-bottom:0}.meet button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:64px;padding:10px 14px;border:0;background:none;color:var(--ink);text-align:left;font-family:var(--font-body);cursor:pointer}.meet button+button{border-top:1px solid var(--line)}.meet button.on{background:var(--brand-bg)}
+.meet i{width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:2px solid var(--line-2)}.meet .on i{border:6px solid var(--ink)}.meet b{display:block;font-size:16px;line-height:22px;font-weight:800}.meet small{display:block;font-size:14px;line-height:20px;color:var(--muted)}.meet strong{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.meet button:focus-visible,.dayp button:focus-visible{outline:3px solid var(--brand);outline-offset:-3px}
+.rd{padding:4px 0 16px}.rd b{font-size:17px;font-weight:800}.rd p{margin:4px 0 0!important;font-size:14px;line-height:21px;color:var(--ink-2)}.txt2{display:block;width:100%;min-height:44px;margin-top:4px;border:0;background:none;color:var(--ink);font:800 15px var(--font-body);cursor:pointer}
+#paste .fld{margin-bottom:10px}#paste #pbox{margin-bottom:12px}
+#pstat .rd,#pstat .rd2{margin-top:16px}.rd2{display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border-radius:99px;background:var(--navbg);font-weight:800;font-size:16px}.rd2 i{width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:3px solid var(--line-2);border-top-color:var(--road);animation:rdspin .9s linear infinite}@keyframes rdspin{to{transform:rotate(1turn)}}
+#paste label.btn{font-size:17px}
