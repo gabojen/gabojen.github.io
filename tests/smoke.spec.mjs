@@ -445,6 +445,16 @@ test('표지: 사진이 없는 여행은 홈과 같은 풍경 그림, 올린 사
   const r = await page.evaluate(() => { TRIPS[0].place = '강릉'; const a = coverArt(TRIPS[0]); applyTheme('dark'); const d = coverArt(TRIPS[0]); applyTheme('light'); TRIPS[0].cover = { key: 'k', u: 'covers/sea1.webp' }; return { key: tripScene(TRIPS[0]), a, d, own: coverArt(TRIPS[0]) }; });
   expect(r.a).toContain(`assets/scenes/${r.key}.svg`); expect(r.d).toContain(`${r.key}-dark.svg`); expect(r.own.startsWith("url('covers/sea1.webp')")).toBe(true);
 });
+test('풍경: 고장이 다르면 그림이 다르고, 같은 고장이 또 나오면 보이는 자리가 다르다 (v12.8.0)', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const T = (id, place, start, end) => ({ ...TRIP(id, place + ' 여행', start, end, []), place });
+  await boot(page, { trips: [T('a', '제주', '2099-01-02', '2099-01-03'), T('b', '부산 해운대', '2099-01-10', '2099-01-12'), T('c', '여수', '2099-01-20', '2099-01-21'), T('d', '강릉', '2099-01-25', '2099-01-26'), T('e', '경주', '2099-02-01', '2099-02-02'), T('f', '제주', '2099-02-10', '2099-02-12'), T('g', '제주 서귀포', '2099-02-20', '2099-02-22')] });
+  await page.evaluate(() => switchTab('trips')); await wait(page, 300);
+  const L = await page.locator('#trips .photo').evaluateAll(a => a.map(e => { const c = getComputedStyle(e); return [/scenes\/([a-z-]+)\.svg/.exec(c.backgroundImage)[1], c.backgroundSize.split(',')[0], c.backgroundPosition.split(',')[0], c.transform].join(' '); }));
+  expect(L.length).toBe(7); expect(new Set(L).size, L.join(' / ')).toBe(7); expect(new Set(L.slice(0, 5).map(x => x.split(' ')[0])).size).toBe(5);
+  for (const k of await page.evaluate(() => TRIPS.map(tripScene))) expect(await page.evaluate(k => !!(ROAD_SKY[k] && ROAD_SKY_DARK[k]), k), k).toBe(true);
+  expect(errors).toEqual([]);
+});
 test('길: 오늘 일정이 끝난 저녁에는 내일 일정이라고 날짜와 함께 보이고, 접기 기억이 날짜 화면의 지도를 숨기지 않고, 뒤로 가기가 늘 보인다 (독립 검수)', async ({ page }) => {
   const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const t = TRIP('t1', '가을 여행', ymd(-1), ymd(1), []), it = (id, time, title) => ({ ...ITEM(id, 'plan', time, title), place: title, map: true });

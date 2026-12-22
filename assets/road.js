@@ -14,7 +14,14 @@ const ROAD_SKY={
   'hills-spring':['#c3dfe6','#f6d7c9'],
   'hills-summer':['#97cae1','#e6e7be'],
   'hills-autumn':['#b5cad6','#f3d3b0'],
-  'hills-winter':['#cbd2e2','#ecd3d3']
+  'hills-winter':['#cbd2e2','#ecd3d3'],
+  'jeju-winter':['#bfe0da','#fce5b4'],
+  'jeju-summer':['#8fd3dd','#def3e4'],
+  'busan-winter':['#a9cbe6','#f7dccb'],
+  'busan-summer':['#74bcea','#cdebf5'],
+  'south-winter':['#dfd4e6','#f8dcb0'],
+  'south-summer':['#a5d2ea','#f6e8db'],
+  'heritage':['#bdd8d4','#eaedda']
 };
 const ROAD_SKY_DARK={
   'sea-winter':['#433131','#5a3b37'],
@@ -25,7 +32,14 @@ const ROAD_SKY_DARK={
   'hills-spring':['#36313b','#583f45'],
   'hills-summer':['#2b2d3a','#534442'],
   'hills-autumn':['#322d38','#573e3e'],
-  'hills-winter':['#382e3a','#553e48']
+  'hills-winter':['#382e3a','#553e48'],
+  'jeju-winter':['#22303c','#404b52'],
+  'jeju-summer':['#1b3140','#375357'],
+  'busan-winter':['#242a40','#524761'],
+  'busan-summer':['#172a48','#314a67'],
+  'south-winter':['#2a2540','#5e414a'],
+  'south-summer':['#1f2d44','#514b5c'],
+  'heritage':['#212e36','#47504d']
 };
 const DAY_ORD=['첫째 날','둘째 날','셋째 날','넷째 날','다섯째 날','여섯째 날','일곱째 날','여덟째 날','아홉째 날','열째 날'];
 const dayOrd=i=>DAY_ORD[i]||(i+1)+'일째';
@@ -44,6 +58,10 @@ function seasonScene(){return TravelCore.pickScene('','',new Date().toISOString(
 paintStaticCovers=function(){const el=$('loginCover');if(!el||el.querySelector('img[data-scene]'))return;const key=seasonScene();el.style.backgroundImage='none';el.insertAdjacentHTML('afterbegin',sceneImg(key));el.dataset.scene=key;el.classList.add('road');el.setAttribute('style',sceneStyle(key));};
 paintStaticCovers();
 function tripScene(t){return TravelCore.pickScene(t.place,t.title,t.start);}
+/* 한 목록에 같은 풍경이 또 나오면 보이는 자리를 달리합니다 (v12.8.0). 모양 여섯 가지는 road.css 끝에 있습니다 */
+function sceneViews(list){const n={},out={};
+  for(const t of list){if(t.cover&&t.cover.u)continue;const k=tripScene(t);out[t.id]=(n[k]=(n[k]||0)+1)-1;}
+  return t=>out[t.id]%6?` v${out[t.id]%6}`:'';}
 /* 직접 올린 사진이 없는 여행의 표지는 홈과 같은 풍경 그림 (2026-12-22 Leo 결정). 사진이 있으면 그 사진 그대로 */
 const photoCover=coverArt;
 coverArt=function(t,opt){
@@ -233,7 +251,8 @@ renderTrips=function(){
   const box=$('trips');
   if(!TRIPS_READY&&!TRIPS.length){box.innerHTML=loadingCard('','trips');return;}
   const act=sortTrips(TRIPS.filter(t=>t.status!=='done'&&ddayOf(t)!=='종료'));
-  const rows=act.map((t,k)=>`<div class="stop trip ${k?'':'next'}"><span class="mk">${svg('i-suitcase')}</span><button class="rh" onclick="openTrip('${jt(t.id)}')"><span class="tm"><b>${ddayOf(t)==='여행중'?'여행 중':ddayOf(t)}</b>${dayShort(t.start)}–${dayShort(t.end)}</span><span class="nm">${esc(t.title)}</span><span class="pl">${esc(t.place)}</span><span class="photo" style="background-image:${coverArt(t)}"></span></button><button class="who" aria-label="${esc(t.title)} 함께 가는 사람 보기" onclick="curTrip='${jt(t.id)}';openMembers()">${avatarRow(t,4)}<span>${esc(t.groupType||'함께')} ${memberCount(t)}명</span></button></div>`).join('');
+  const view=sceneViews(act);
+  const rows=act.map((t,k)=>`<div class="stop trip ${k?'':'next'}"><span class="mk">${svg('i-suitcase')}</span><button class="rh" onclick="openTrip('${jt(t.id)}')"><span class="tm"><b>${ddayOf(t)==='여행중'?'여행 중':ddayOf(t)}</b>${dayShort(t.start)}–${dayShort(t.end)}</span><span class="nm">${esc(t.title)}</span><span class="pl">${esc(t.place)}</span><span class="photo${view(t)}" style="background-image:${coverArt(t)}"></span></button><button class="who" aria-label="${esc(t.title)} 함께 가는 사람 보기" onclick="curTrip='${jt(t.id)}';openMembers()">${avatarRow(t,4)}<span>${esc(t.groupType||'함께')} ${memberCount(t)}명</span></button></div>`).join('');
   box.innerHTML=`<div class="road">${verifyBar()}<div class="rail">${rows||msgStop('i-plus','예정된 여행이 없어요','여행지와 날짜만 고르면 함께 보는 일정이 생겨요.',txtBtn('i-plus','새 여행 만들기','openCreateTrip()'))}</div>
     <div class="todo">${txtBtn('i-camera','지난 여행 보기',"switchTab('history')")}${txtBtn('i-key','초대 링크로 참여하기','joinPrompt()')}</div></div>`;
   afterRender();
@@ -249,8 +268,8 @@ function bookDate(t){const [y,m,d]=t.start.split('-').map(Number),[Y,M,D]=t.end.
 const bookMonth=t=>`${+t.start.slice(0,4)}년 ${+t.start.slice(5,7)}월`;
 function bookCover(o){return `<button class="bk ${o.photo?'pic':''}" style="background-image:${o.art}" onclick="${o.action}"><span class="t"><span class="d">${o.date}</span><span class="n">${o.name}</span><span class="s">${o.sub}</span></span><span class="go">${o.btn}</span></button>`;}
 const tripBook=(t,btn,action)=>bookCover({photo:!!(t.cover&&t.cover.u),art:coverArt(t),date:bookDate(t),name:esc(t.place||t.title),sub:t.place?esc(t.title):'',btn,action});
-function shelfHTML(rest){
-  const one=t=>`<button onclick="openAlbum('${jt(t.id)}')"><span class="bk sm ${t.cover&&t.cover.u?'pic':''}" style="background-image:${coverArt(t)}"></span><span class="cap"><b>${esc(t.title)}</b><em>${bookMonth(t)}</em></span></button>`;
+function shelfHTML(rest,view){
+  const one=t=>`<button onclick="openAlbum('${jt(t.id)}')"><span class="bk sm ${t.cover&&t.cover.u?'pic':''}${view(t)}" style="background-image:${coverArt(t)}"></span><span class="cap"><b>${esc(t.title)}</b><em>${bookMonth(t)}</em></span></button>`;
   if(rest.length===1)return `<div class="shelf one">${one(rest[0])}</div>`;
   if(!shelfAll||rest.length<=SHELF_FIRST)return `<div class="shelf">${rest.slice(0,SHELF_FIRST).map(one).join('')}</div>${rest.length>SHELF_FIRST?txtBtn('',`${rest.length-SHELF_FIRST}권 더 보기`,'shelfAll=true;renderHistory()'):''}`;
   const years=[...new Set(rest.map(t=>t.start.slice(0,4)))];
@@ -289,7 +308,7 @@ renderHistory=function(){
   }
   const top=done[0], rest=done.slice(1); memTripId=top.id;
   box.innerHTML=`<div class="road mb ${rest.length?'':'solo'}"><div class="l">${tripBook(top,'여행책 펼치기',`openAlbum('${jt(top.id)}')`)}${rest.length?photoSection(top):''}</div>
-    <div class="r">${rest.length?`<section class="sec"><div class="hd"><h3>지난 여행책</h3></div>${shelfHTML(rest)}</section>`:photoSection(top)}${stampSection(done,rest.length?4:8)}
+    <div class="r">${rest.length?`<section class="sec"><div class="hd"><h3>지난 여행책</h3></div>${shelfHTML(rest,sceneViews([top,...rest]))}</section>`:photoSection(top)}${stampSection(done,rest.length?4:8)}
     <div class="two">${txtBtn('i-copy','지난 여행 복제하기','openClone()')}${txtBtn('i-compass','다녀온 곳 추천하기','openRecCompose()')}</div></div></div>`;
   watchTripPhotos(top.id);
 };

@@ -153,8 +153,8 @@ if (typeof C.normalizeTrend === 'function') test('normalizeTrend: 형식 밖 값
 });
 
 test('pickScene: 여행지에 맞는 풍경 — 울산·군산은 산이 아니고, 친구들은 들판이 아니다', () => {
-  const S = [['강릉 속초','','2027-01-08','sea-winter'],['제주','','2027-07-01','sea-summer'],['부산','','2026-10-01','sea-winter'],['지리산 둘레길·남원','','2027-10-08','mount-autumn'],['지리산','','2027-04-08','hills-spring'],
-    ['서울','','2027-04-10','seoul-spring'],['울산','','2026-10-10','hills-autumn'],['군산','','2026-10-10','hills-autumn'],['전주 한옥마을','','2027-01-10','hills-winter'],['우리집','친구들과 하루','2027-07-10','hills-summer'],
+  const S = [['강릉 속초','','2027-01-08','sea-winter'],['제주','','2027-07-01','jeju-summer'],['부산','','2026-10-01','busan-winter'],['부산 해운대','','2027-01-10','busan-winter'],['제주','','2027-12-10','jeju-winter'],['한라산','','2027-10-10','jeju-winter'],['여수 밤바다','','2027-04-10','south-summer'],['통영','','2027-11-10','south-winter'],['경주','','2027-10-10','heritage'],['집','우리 공주 생일 여행','2027-07-10','hills-summer'],['춘천','친구 여우도 보고','2027-07-10','hills-summer'],['지리산 둘레길·남원','','2027-10-08','mount-autumn'],['지리산','','2027-04-08','hills-spring'],
+    ['서울','','2027-04-10','seoul-spring'],['울산','','2026-10-10','hills-autumn'],['군산','','2026-10-10','hills-autumn'],['전주 한옥마을','','2027-01-10','heritage'],['우리집','친구들과 하루','2027-07-10','hills-summer'],
     ['다낭','','2027-01-10','sea-summer'],['오사카','','2027-05-10','abroad'],['파리','','2027-05-10','abroad'],['설악산','','2026-10-10','mount-autumn'],['외갓집','강릉 외갓집 가기','2027-01-10','sea-winter'],
     ['춘천','서울에서 출발해 세부 일정 정하기','2027-04-10','hills-spring'],['남이섬','','2027-10-10','hills-autumn'],['관악산','','2027-10-10','mount-autumn'],['테니스장','','2027-10-10','hills-autumn'],['','','','hills-winter'],['무주 스키장','','2027-03-02','hills-winter']];
   for (const [p, t, d, want] of S) { const got = C.pickScene(p, t, d); if (got !== want) throw new Error(`${p}/${t}/${d}: ${got} (기대 ${want})`); }
