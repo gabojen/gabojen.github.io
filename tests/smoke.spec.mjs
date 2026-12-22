@@ -200,7 +200,7 @@ test('첫 사용 흐름: 여행지·날짜 2칸으로 만들면 제목이 자동
   const errors = await boot(page, { trips: [] });
   await page.evaluate(() => { switchTab('today'); });
   await page.waitForTimeout(300);
-  expect(await page.locator('#today .illus-art svg').count()).toBe(1);
+  expect(await page.locator('#today .post img.art').evaluate(im => im.complete && im.naturalWidth > 0 ? 1 : 0)).toBe(1);
   expect(await page.locator('#today').innerText()).toContain('여행지와 날짜 고르기');
   await page.evaluate(() => openCreateTrip());
   await page.waitForTimeout(300);
@@ -226,7 +226,7 @@ test('일정 추가: 선택 화면 없이 바로 입력 칸이 열리고, 예약
   await boot(page, { trips: [TRIP('t1', '가을 여행', '2026-11-10', '2026-11-11', [ITEM('a', 'plan', '10:00', '속초 해변')])] });
   await page.evaluate(() => { openTrip('t1'); });
   await page.waitForTimeout(300);
-  await page.locator('.stickycta button').click();
+  await page.locator('#navAdd').click();
   await page.waitForTimeout(300);
   expect(await page.locator('#ovc').innerText()).not.toContain('무엇을 추가할까요');
   expect(await page.locator('#aTitle').isVisible()).toBe(true);
@@ -240,7 +240,7 @@ test('일정 추가: 선택 화면 없이 바로 입력 칸이 열리고, 예약
 });
 
 test('여행 중 홈: 머리글이 "오늘은 어디로 갈까요?"가 되고, 오늘 일정이 다 지나면 내일 첫 일정을 보여 준다 (레드팀)', async ({ page }) => {
-  const ymd = d => d.toISOString().slice(0, 10);
+  const ymd = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const today = new Date(); const y = new Date(today); y.setDate(today.getDate() - 1); const tm = new Date(today); tm.setDate(today.getDate() + 1);
   const trips = [TRIP('t1', '제주 여행', ymd(y), ymd(tm), [ITEM('a', 'plan', '00:30', '어제 일정')])];
   trips[0].days = [{ date: ymd(y), items: [ITEM('a', 'plan', '09:00', '어제 일정')] }, { date: ymd(today), items: [ITEM('b', 'plan', '00:01', '오늘 새벽 일정')] }, { date: ymd(tm), items: [] }];
@@ -277,4 +277,163 @@ test('화면 가로 넘침 없음 (홈·내 여행·일정·추억)', async ({ p
   await page.evaluate(() => openTrip('t1'));
   await wait(page, 400);
   expect(await page.evaluate(() => { const s = document.querySelector('.screen.active'); return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(1);
+});
+
+test('모양: 시트는 서서히 닫히고, 호칭은 가려지지 않고, 추천 칩은 잘리지 않고, 카드와 단추는 떨어져 있다 (v12.4.6)', async ({ page }) => {
+  await boot(page, { trips: [TRIP('t1', '강릉 여행', '2027-01-08', '2027-01-10', [])] });
+  await page.evaluate(() => { TRIPS[0].members = ['연세아빠', '연세엄마', '할아버지', '할머니', '연세', '연세동생'].map((nm, i) => ({ uid: 'u' + (i + 1), n: nm[0], nm })); switchTab('trips'); });
+  await page.waitForTimeout(300);
+  const covered = await page.evaluate(() => { const a = [...document.querySelectorAll('#trips .avatars span')]; return a.slice(0, -1).map((s, i) => { const g = document.createRange(); g.selectNodeContents(s); return Math.max(0, g.getBoundingClientRect().right - a[i + 1].getBoundingClientRect().left); }); });
+  expect(covered.length).toBe(4); expect(Math.max(...covered)).toBe(0);
+  await page.evaluate(() => { openTrip('t1'); openAddItem(0); }); await page.waitForTimeout(600);
+  const fade = await page.evaluate(() => new Promise(res => { const ov = document.getElementById('ov'); const v = []; const t0 = performance.now(); closeOv(); const f = () => { if (getComputedStyle(ov).display !== 'none') v.push(+getComputedStyle(ov).opacity); performance.now() - t0 < 400 ? requestAnimationFrame(f) : res({ v, end: getComputedStyle(ov).display }); }; requestAnimationFrame(f); }));
+  expect(fade.v.some(x => x > 0.1 && x < 0.95)).toBe(true); expect(fade.end).toBe('none');
+  await page.evaluate(() => switchTab('trips')); await page.waitForTimeout(400);
+  expect(await page.evaluate(() => { const g = document.querySelector('#trips .photo'), w = document.querySelector('#trips .who .avatars'); return w.getBoundingClientRect().top - g.getBoundingClientRect().bottom; })).toBeGreaterThanOrEqual(6);
+  await page.evaluate(() => switchTab('go')); await page.waitForFunction(() => NEWS_STATE === 'ok');
+  await page.evaluate(() => goPick('강원')); await page.waitForTimeout(400);
+  const chips = await page.evaluate(() => { const w = document.querySelector('#go .go-themes'); return w ? [...w.children].map(c => c.getBoundingClientRect().right - w.getBoundingClientRect().right) : []; });
+  expect(chips.length).toBeGreaterThan(0); expect(Math.max(...chips)).toBeLessThanOrEqual(0.5);
+});
+
+/* ── 「길」 디자인 (v12.5.0) ── */
+test('길: 메뉴바 핀은 지금 화면에 서고, 가운데 단추는 화면에 맞는 일을 하고, 저장 상태는 평소에 보이지 않는다', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '가을 여행', '2026-11-10', '2026-11-11', [ITEM('a', 'plan', '10:00', '속초 해변')])] });
+  for (const [tab, name] of [['today', '홈'], ['trips', '내 여행'], ['history', '추억'], ['go', '여행 추천']]) {
+    await page.locator(`.nav button[data-tab="${tab}"]`).click(); await wait(page, 600);
+    const gap = await page.evaluate(() => { const c = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; }; return Math.abs(c(document.querySelector('.nav button.on')) - c(document.querySelector('#navInd svg'))); });
+    expect(gap, name).toBeLessThan(2);
+  }
+  expect(await page.locator('#navAddText').innerText()).toBe('새 여행');
+  await page.evaluate(() => openTrip('t1')); await wait(page, 300);
+  expect(await page.locator('#navAddText').innerText()).toBe('일정 추가');
+  expect(await page.locator('#syncStatus').isVisible()).toBe(false);
+  await page.evaluate(() => setSyncStatus('error', '변경 내용을 저장하지 못했어요'));
+  await page.locator('#syncStatus button').click(); await wait(page, 300);
+  expect(await page.locator('#ovc').innerText()).toContain('저장하지 못한 변경');
+  expect(errors).toEqual([]);
+});
+test('길: 상세에서 날짜·분류·펼치기·후보·준비물이 모두 살아 있고, 펼친 일정에서 ⋯ 메뉴까지 갈 수 있다', async ({ page }) => {
+  const t = TRIP('t1', '가을 여행', '2026-11-10', '2026-11-11', [ITEM('a', 'plan', '10:00', '속초 해변'), ITEM('b', 'transport', '20:00', '속초역에서 KTX')], { pack: [{ title: '우산', done: false }], proposals: [{ name: '낙산사', place: '양양', votes: [] }] });
+  const errors = await boot(page, { trips: [t] });
+  await page.evaluate(() => openTrip('t1')); await wait(page, 300);
+  expect(await page.locator('#detail .stop').count()).toBe(2);
+  expect(await page.locator('#detail .stop[data-id="b"] .mk use').getAttribute('href')).toBe('#i-train');
+  await page.locator('#detail .flt button', { hasText: '교통편' }).click(); expect(await page.locator('#detail .stop').count()).toBe(1);
+  await page.locator('#detail .flt button', { hasText: '전체' }).click();
+  await page.locator('#detail .stop[data-id="a"] .rh').click(); await wait(page, 400);
+  await page.locator('#detail .stop[data-id="a"] .cbtn[aria-label="더보기"]').click(); await wait(page, 300);
+  expect(await page.locator('#ov').evaluate(o => o.classList.contains('on'))).toBe(true);
+  await page.evaluate(() => closeOv()); await wait(page, 400);
+  await page.locator('#detail .days button').nth(2).click(); await wait(page, 500);
+  expect(await page.locator('#detail').innerText()).toContain('아직 비어 있어요');
+  await page.locator('#detail .days button').first().click();
+  await page.locator('#detail .line .txt').click(); await wait(page, 300);
+  expect(await page.locator('#detail .line').innerText()).toContain('1표');
+  await page.locator('#detail .pk').click(); await wait(page, 300);
+  expect(await page.evaluate(() => trip('t1').pack[0].done)).toBe(true);
+  expect(errors).toEqual([]);
+});
+test('길: 여행 기간 1일·6일·14일, 긴 지명에서도 넘치지 않고 풍경 그림이 뜬다 (밝은·어두운 화면)', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '여행', '2026-11-10', '2026-11-10', [])] });
+  for (const [n, place, dark] of [[1, '서울', false], [6, '지리산 둘레길·남원 그리고 하동 화개장터', false], [14, '오사카', true], [3, '다낭', true]]) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const r = await page.evaluate(async ([n, place, dark]) => { applyTheme(dark ? 'dark' : 'light');
+      const t = TRIPS[0]; t.place = place; t.start = '2027-01-08'; t.days = Array.from({ length: n }, (_, i) => ({ date: new Date(Date.UTC(2027, 0, 8 + i)).toISOString().slice(0, 10), items: [] })); t.end = t.days[n - 1].date;
+      const out = []; for (const go of [() => switchTab('today'), () => openTrip('t1')]) { go(); await new Promise(r => setTimeout(r, 500)); const s = document.querySelector('.screen.active'), im = s.querySelector('img.art'); await im.decode(); out.push(s.scrollWidth - s.clientWidth, im.naturalWidth > 0 ? 0 : 99); } return out; }, [n, place, dark]);
+    expect(Math.max(...r), n + '일 ' + place).toBeLessThanOrEqual(1);
+  }
+  expect(errors).toEqual([]);
+});
+test('길: 새 여행·일정 추가의 주요 버튼이 늘 화면 안에 있고, 여행 중에는 오늘부터 열리고, 펼친 단추 줄이 갈라지지 않는다 (독립 검수)', async ({ page }) => {
+  const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const t = TRIP('t1', '가을 여행', ymd(-2), ymd(1), [ITEM('a', 'transport', '10:00', '속초 가기')]);
+  t.days = [-2, -1, 0, 1].map(n => ({ date: ymd(n), items: [ITEM('d' + (n + 2), 'transport', '23:59', '이동 ' + n)] }));
+  const errors = await boot(page, { trips: [t] });
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const f of ['openCreateTrip()', 'openAddItem(0)']) {
+      await page.evaluate(f => { curTrip = 't1'; eval(f); }, f); await wait(page, 500);
+      const r = await page.evaluate(() => { const b = [...document.querySelectorAll('#ovc .btn.brand')].pop().getBoundingClientRect(); return innerHeight - b.bottom; });
+      expect(r, f + ' ' + w).toBeGreaterThanOrEqual(0); await page.evaluate(() => closeOv()); await wait(page, 350);
+    }
+    await page.evaluate(() => openTrip('t1')); await wait(page, 400);
+    expect(await page.locator('#detail .days button.on').getAttribute('aria-label')).toBe(await page.evaluate(d => dayLong(d), ymd(0)));
+    expect(await page.locator('#detail .stop.open').count(), '날짜를 고르면 펼쳐져 있음').toBe(1);
+    const tops = await page.evaluate(() => [...document.querySelectorAll('#detail .cbar .cbtn')].map(b => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size, '단추 줄 ' + w).toBe(1);
+  }
+  expect(errors).toEqual([]);
+});
+test('길: 날짜를 고르면 일정마다 지도가 바로 보이고, 지도를 누르면 길찾기가 나온다 (v12.5.0 에서 접혔던 것 되돌림)', async ({ page }) => {
+  const t = TRIP('t1', '강릉', '2099-01-09', '2099-01-10', [{ ...ITEM('a', 'plan', '11:30', '점심'), place: '주문진', map: true }, { ...ITEM('b', 'plan', '14:00', '오죽헌'), place: '오죽헌', map: true }]);
+  const errors = await boot(page, { trips: [t] });
+  await page.evaluate(() => openTrip('t1')); await wait(page, 400);
+  expect(await page.locator('#detail .stop.open').count(), '[전체]는 접힌 목록').toBe(0);
+  await page.evaluate(() => selDay(0)); await wait(page, 500);
+  for (const m of await page.locator('#detail .stop .map').all()) expect((await m.boundingBox()).height).toBeGreaterThan(80);
+  expect(await page.locator('#detail .stop .map').count()).toBe(2);
+  await page.evaluate(() => expandAllDays(false)); await wait(page, 300);
+  expect(await page.locator('#detail .stop.open').count(), '모두 접기').toBe(0);
+  await page.evaluate(() => expandAllDays(true)); await wait(page, 500);
+  await page.locator('#detail .stop .map').first().click(); await wait(page, 400);
+  await expect(page.locator('.modal button', { hasText: '길찾기' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test('관리 메뉴: 내 계정·여행 관리의 항목이 하나도 빠지지 않고, 누를 자리가 44px 이상이고, 넘치지 않는다', async ({ page }) => {
+  const t = TRIP('t1', '가을 여행', '2099-11-10', '2099-11-11', []); t.hasStudent = true;
+  const errors = await boot(page, { trips: [t] });
+  for (const w of [390, 320]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.evaluate(() => { IS_ADMIN = true; ME.verified = false; openAccount(); }); await wait(page, 400);
+    for (const n of ['프로필 수정', '인증 메일 보내기', '초대코드로 여행 참여', '내 추천 관리', '내 여행 데이터 내려받기', '밝게', '어둡게', '자동', '비밀번호 변경', '사용법 다시 보기', '문의 · 신고', '저장 진단', '운영 현황', '사진 보관소 점검', '로그아웃', '이용약관', '개인정보 처리방침', '회원 탈퇴'])
+      expect(await page.locator('#ovc .acct button', { hasText: n }).count(), n).toBe(1);
+    expect(await page.locator('#ovc .acct').innerText()).toContain('v12.');
+    const bad = () => page.evaluate(() => [...document.querySelectorAll('#ovc .acct button')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 43.5 || r.right > innerWidth; }).map(b => b.innerText));
+    expect(await bad()).toEqual([]);
+    await page.evaluate(() => { closeOv(); openTrip('t1'); openTripMenu(); }); await wait(page, 400);
+    for (const n of ['여행 정보 고치기', 'AI로 일정 짜기', '멤버 초대', '체험학습 신청서 만들기', '체험학습 보고서 만들기', '내 계정', '이 여행'])
+      expect(await page.locator('#ovc .acct button', { hasText: n }).count(), n).toBeGreaterThan(0);
+    expect(await bad()).toEqual([]); await page.evaluate(() => closeOv()); await wait(page, 300);
+  }
+  expect(errors).toEqual([]);
+});
+test('지도 위 [길찾기]: 지도가 그려진 뒤에도 남아 있고, 한 번에 길찾기로 가며 지도 창은 열리지 않는다', async ({ page }) => {
+  const t = TRIP('t1', '강릉', '2099-01-09', '2099-01-10', [{ ...ITEM('a', 'plan', '11:30', '점심'), place: '주문진 수산시장 회센터 앞 공영주차장 2층 입구', map: true }]);
+  const errors = await boot(page, { trips: [t] });
+  await page.evaluate(() => {
+    window.__routes = []; kakaoRoute = p => window.__routes.push(p); kakaoReady = true;
+    geocode = async p => ({ name: p, lat: 37.8, lng: 128.9 });
+    window.kakao = { maps: { LatLng: function () {}, Marker: function () {}, Map: function (box) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:1;background:#cde'; box.appendChild(d); } } };
+    openTrip('t1'); selDay(0);
+  }); await wait(page, 700);
+  const m = page.locator('#detail .map');
+  expect(await m.getAttribute('data-done')).toBe('1');
+  const [l, g] = [await m.locator('.lbl').boundingBox(), await m.locator('.go').boundingBox()];
+  expect(g.x - (l.x + l.width), '긴 장소 이름과 안 겹침').toBeGreaterThan(4); expect(g.height).toBeGreaterThanOrEqual(43.5);
+  await m.locator('.go').click(); await wait(page, 200);
+  expect(await page.evaluate(() => window.__routes.length)).toBe(1);
+  expect(await page.locator('#bigMap').count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+test('표지: 사진이 없는 여행은 홈과 같은 풍경 그림, 올린 사진이 있으면 그 사진', async ({ page }) => {
+  await boot(page, { trips: [TRIP('t1', '강릉 여행', '2099-01-09', '2099-01-10', []), TRIP('t0', '지난 여행', '2026-08-20', '2026-08-21', [])] });
+  const r = await page.evaluate(() => { TRIPS[0].place = '강릉'; const a = coverArt(TRIPS[0]); applyTheme('dark'); const d = coverArt(TRIPS[0]); applyTheme('light'); TRIPS[0].cover = { key: 'k', u: 'covers/sea1.webp' }; return { key: tripScene(TRIPS[0]), a, d, own: coverArt(TRIPS[0]) }; });
+  expect(r.a).toContain(`assets/scenes/${r.key}.svg`); expect(r.d).toContain(`${r.key}-dark.svg`); expect(r.own.startsWith("url('covers/sea1.webp')")).toBe(true);
+});
+test('길: 오늘 일정이 끝난 저녁에는 내일 일정이라고 날짜와 함께 보이고, 접기 기억이 날짜 화면의 지도를 숨기지 않고, 뒤로 가기가 늘 보인다 (독립 검수)', async ({ page }) => {
+  const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const t = TRIP('t1', '가을 여행', ymd(-1), ymd(1), []), it = (id, time, title) => ({ ...ITEM(id, 'plan', time, title), place: title, map: true });
+  t.days = [{ date: ymd(-1), items: [it('a', '10:00', '하나')] }, { date: ymd(0), items: [] }, { date: ymd(1), items: [it('b', '09:00', '둘'), it('c', '11:00', '셋'), it('d', '18:00', '넷')] }];
+  const errors = await boot(page, { trips: [t] });
+  await page.evaluate(() => switchTab('today')); await wait(page, 400);
+  const home = await page.locator('#today .rail .hd').first().innerText();
+  expect(home).toContain('내일은 어디로 갈까요?'); expect(home).toContain(await page.evaluate(d => dayShort(d), ymd(1)));
+  await page.evaluate(() => { openTrip('t1'); selAll(); expandAllDays(true); }); await wait(page, 500);
+  expect(await page.locator('#detail .gapline').count(), '[전체]에서 추천받기').toBeGreaterThan(0);
+  await page.evaluate(() => { document.getElementById('detail').scrollTop = 900; }); await wait(page, 200);
+  for (const n of ['뒤로 가기', '여행 메뉴']) { const b = await page.locator(`#detail button[aria-label="${n}"]`).boundingBox(); expect(b.y, n).toBeGreaterThanOrEqual(0); expect(b.y, n).toBeLessThan(60); }
+  await page.evaluate(() => { expandAllDays(false); selDay(2); }); await wait(page, 500);
+  expect(await page.locator('#detail .stop.open .map').count()).toBe(3);
+  expect(errors).toEqual([]);
 });

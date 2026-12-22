@@ -336,7 +336,7 @@ window.FB={
     if(!isNew&&!base)saveLog('base-missing',t.id,{code:'travel/base-missing',message:'기준본 없음 — 서버본 기준으로 저장'});
     const draft={base:base?TravelCore.clone(base):null,local,isNew:!!isNew,deletePhotoIds};
     tripBases.set(t,TravelCore.clone(local));
-    releaseState.pending++;setSyncStatus('saving','변경 내용을 저장하고 있어요…');
+    releaseState.pending++;setSyncStatus('saving','저장하고 있어요');
     const previous=saveQueues.get(t.id)||Promise.resolve();
     const work=previous.catch(()=>{}).then(async()=>{
       if(!current())throw Object.assign(new Error('로그인 상태가 바뀌어 저장을 멈췄어요.'),{code:'travel/session-changed'});

@@ -13,7 +13,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
 .btn.sm,.lnk,.cbtn,.rchip,.fchip{min-height:44px}.input{min-height:49px;border:1px solid var(--line-2);border-radius:11px;background:var(--card);color:var(--ink);font-size:16px;box-shadow:none}.input::placeholder{color:#778279;font-size:14px}.fld{font-size:13px;font-weight:650;margin-bottom:8px}.small{line-height:1.6}
 .card,.daycard,.menu,.vote{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--e1)}.card.trip{overflow:hidden}.card.trip:hover{border-color:#b7c9bc;box-shadow:var(--e2)}
 .eyebrow{font-size:14px;font-weight:750;color:var(--ink);letter-spacing:-.01em;margin:25px 0 12px;text-transform:none}.tile{border-radius:11px}.ent .tt{line-height:1.6}.ent .tm b,.ctime{font-variant-numeric:tabular-nums}
-.nudge{border:1px solid #dedac5;background:#f5f2e6;border-radius:12px;padding:12px;color:#4d513c}.nudge .ic{color:#6b7753}.hint{border-radius:14px;box-shadow:none}.hint .hb{line-height:1.7}.mbar{gap:8px;margin-bottom:20px}.mbtap{min-height:44px}
+.nudge{border:1px solid var(--line);background:var(--brand-bg);border-radius:12px;padding:12px;color:var(--ink)}.nudge .ic{color:var(--brand-ink)}.hint{border-radius:14px;box-shadow:none}.hint .hb{line-height:1.7}.mbar{gap:8px;margin-bottom:20px}.mbtap{min-height:44px}
 /* 날짜 탭(전체·10/6·10/7…) — 한 줄 알약 세그먼트. 2026-09-16: '전체'만 검은 덩어리고 날짜는 맨글자라
    줄이 안 맞던 것을 같은 모양·같은 높이로 통일. legacy 의 밑줄 탭 규칙은 여기서 전부 덮는다. */
 .dayseg{gap:6px;border-bottom:0;padding:2px 18px 8px;align-items:center}
@@ -29,7 +29,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visibl
 .toast{max-width:calc(100% - 32px);font-size:14px;background:#20342f;color:#fff;border-radius:12px;padding:13px 18px;line-height:1.5}
 .workspace-brand{display:none}.sync-status{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:7px 26px;min-height:32px;font-size:12px;color:var(--muted);background:var(--paper)}.sync-status[hidden]{display:none}.sync-status[data-state=error],.sync-status[data-state=offline]{background:#fff0df;color:#804512}.sync-status button{border:0;background:transparent;color:inherit;font-size:12px;text-decoration:underline;min-height:32px}.sync-dot{height:6px;width:6px;border-radius:50%;background:#529076}.sync-status[data-state=error] .sync-dot{background:#bc482c}
 .section-label{font-size:11px;font-weight:750;letter-spacing:.16em;color:var(--brand-ink)}.page-lead{margin:4px 0 24px}.page-lead h2{font-size:30px;letter-spacing:-.045em;line-height:1.35;margin:8px 0}.page-lead p{color:var(--muted);font-size:14px;line-height:1.7;margin:0}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 14px}.section-heading h3{font-size:18px;margin:0}.section-heading .lnk{font-size:13px}
-.journey-feature{position:relative;min-height:310px;display:flex;align-items:flex-end;overflow:hidden;border-radius:20px;background:#365147;color:white}.journey-feature .journey-photo{position:absolute;inset:0;background-size:cover;background-position:center}.journey-feature:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,31,26,.72),rgba(12,31,26,.12))}.journey-feature .journey-content{z-index:1;position:relative;padding:28px;max-width:95%}.journey-feature .badge{font-size:12px;padding:6px 10px;background:#fff2;border:1px solid #fff4;backdrop-filter:blur(8px);border-radius:6px}.journey-feature h2{font-size:32px;line-height:1.3;letter-spacing:-.045em;margin:17px 0 10px}.journey-feature p{font-size:13px;opacity:.92;line-height:1.7;margin:0 0 20px}.journey-feature .btn{width:auto;display:inline-flex;padding:12px 17px;background:white;color:#213d32;border:0}.journey-feature .btn .ic{width:18px}
+.journey-feature{position:relative;min-height:310px;display:flex;align-items:flex-end;overflow:hidden;border-radius:20px;background:#365147;color:white}.journey-feature .journey-photo{position:absolute;inset:0;background-size:cover;background-position:center}.journey-feature:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,31,26,.72),rgba(12,31,26,.12))}.journey-feature .journey-content{z-index:1;position:relative;padding:28px;max-width:95%}.journey-feature .badge{font-size:12px;padding:6px 10px;background:rgba(13,24,31,.62);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:6px}.journey-feature h2{font-size:32px;line-height:1.3;letter-spacing:-.045em;margin:17px 0 10px}.journey-feature p{font-size:13px;opacity:.92;line-height:1.7;margin:0 0 20px}.journey-feature .btn{width:auto;display:inline-flex;padding:12px 17px;background:white;color:#213d32;border:0}.journey-feature .btn .ic{width:18px}
 .home-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 28px}.action-tile{display:flex;gap:13px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);padding:18px 16px;border-radius:13px;color:var(--ink)}.action-tile:hover{border-color:#b6c9b9;background:#f0f5ed}.action-tile>.ic{width:22px;height:22px;color:#557957;flex-shrink:0}.action-tile b{display:block;font-size:14px}.action-tile small{display:block;color:var(--muted);font-size:12px;margin-top:5px;line-height:1.5}
 .home-columns{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}.next-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}.next-card .next-date{font-size:12px;color:var(--brand-ink);font-weight:700}.next-card h4{font-size:18px;line-height:1.5;margin:12px 0 8px}.next-card p{font-size:13px;color:var(--muted);line-height:1.7}.next-card .btn{margin-top:18px}.trip-grid{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}.trip-grid .card{margin:0}.trip-grid .cover{height:160px}.trip-grid .cover .cc h3{font-size:20px}.trip-grid .card.trip{padding:0}.trip-grid .foot{padding:15px}.trip-grid .cover{margin:0;border-radius:0}.empty .blankcard{transform:none;max-width:340px;margin-bottom:26px}.empty h2{color:var(--ink)}
 #login.active{background:var(--card)}.login-headline{font-size:32px;letter-spacing:-.05em;line-height:1.45;margin:22px 0 14px;color:white}.login-features{display:flex;flex-wrap:wrap;gap:8px;margin-top:25px}.login-features span{border:1px solid #ffffff60;border-radius:6px;padding:7px 9px;font-size:11px;color:white;background:#16332d20}.cvhead .brandmark{background:transparent;box-shadow:none;margin:0;width:56px;height:56px}.cvhead .wordmark{font-size:19px;font-family:var(--font-body);font-weight:750;margin-top:16px}.cvhead .sub{line-height:1.9;font-size:14px}.cvhead .tagline{color:#fff;font-size:14px}.login-intro{text-align:left;margin-bottom:27px}.login-intro h2{font-size:24px;margin:9px 0 10px;letter-spacing:-.045em}.login-intro p{font-size:13px;color:var(--muted);margin:0;line-height:1.7}.login-label{text-align:left;font-size:13px;font-weight:650;margin:3px 0 8px}.loginbody .tabs2{margin-bottom:22px;background:var(--paper);border:1px solid var(--line);padding:4px;border-radius:11px}.tabs2 button{min-height:40px}.tabs2 button.on{color:var(--ink);box-shadow:0 1px 3px #20342f14}.loginbody #authNote{font-size:12px;line-height:1.75;color:var(--muted)}.loginbody #resetLink{font-size:12px}.login-links{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:16px;font-size:12px;color:var(--muted)}.login-links button,.signup-consent button{border:0;background:none;color:inherit;text-decoration:underline;min-height:36px;font-size:inherit}.signup-consent{padding:8px 0 14px;text-align:left;font-size:12px}.signup-consent[hidden]{display:none}.signup-consent label{display:flex;gap:8px;align-items:center;min-height:34px;line-height:1.7}.signup-consent input{width:18px;height:18px;accent-color:var(--brand);flex-shrink:0}
@@ -244,7 +244,7 @@ html.dark .pick-card{background:var(--card);border-color:#5a4538}html.dark .ext-
 /* ── 2026-10-19 일정 분류 버튼 (드롭다운 대신) ── */
 .cat-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 12px}
 .cat-pick .cp{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 6px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.2}
-.cat-pick .cp .ic{width:17px;height:17px;color:var(--cc);flex-shrink:0}
+.cat-pick .cp .ic{width:17px;height:17px;color:var(--ink-2);flex-shrink:0}.cat-pick .cp.on .ic{color:var(--cc)}
 .cat-pick .cp.on{background:var(--cb);border-color:var(--cc);color:var(--ink)}
 .cat-pick .cp:hover{border-color:var(--cc)}
 @media(min-width:700px){.cat-pick{grid-template-columns:repeat(6,minmax(0,1fr))}.cat-pick .cp{font-size:12.5px;gap:5px;padding:8px 4px;white-space:nowrap}}
@@ -273,3 +273,113 @@ details.more>summary::-webkit-details-marker{display:none}details.more>summary .
 .fill-row span{display:flex;flex-direction:column;min-width:0}.fill-row b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fill-row small{color:var(--muted);font-size:12px}
 .fill-row:has(input:checked){border-color:var(--brand);background:var(--brand-bg)}
 html.dark .fill-row{background:var(--card)}
+
+/* ── 2026-12-21 디자인 검수 반영 (①②) ── */
+.section-label{letter-spacing:.02em;text-transform:none}
+/* 칩 줄은 잘리지 않고 줄바꿈 (옆으로 밀어야 끝이 보이는 칩 금지) */
+.segrow{flex-wrap:wrap;row-gap:6px}.dayseg{flex-wrap:wrap;overflow:visible;row-gap:6px}.filterbar{flex-wrap:wrap;overflow:visible;row-gap:7px}.rp-chips{flex-wrap:wrap;overflow:visible;row-gap:6px}
+.dayseg.more-r,.filterbar.more-r{-webkit-mask-image:none;mask-image:none}
+/* 토스트는 고정 버튼·하단 탭 위로 */
+.toast{bottom:156px}
+/* 사진 위 D-day 도장: 어두운 반투명 (밝은 구름 위에서도 읽힘) */
+.stamp{background:rgba(13,24,31,.62);border:1px solid rgba(255,255,255,.3);color:#fff}
+/* 아바타 두 글자 라벨 */
+.avatars span.two{font-size:10px;letter-spacing:-.04em}
+/* 빈 홈 3단계: 번호 배지 대신 그림 흐름 */
+.flow3{display:flex;align-items:flex-start;justify-content:center;gap:6px;margin:14px auto 4px;max-width:340px}
+.flow3 .f{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px}
+.flow3 .f i{width:40px;height:40px;border-radius:12px;background:var(--brand-bg);color:var(--brand-ink);display:flex;align-items:center;justify-content:center}.flow3 .f i svg{width:20px;height:20px}
+.flow3 .f b{font-size:12.5px;line-height:1.3}.flow3 .f small{font-size:11px;color:var(--muted);line-height:1.3}
+.flow3 .arr{color:var(--line-2);margin-top:12px;flex-shrink:0}.flow3 .arr svg{width:14px;height:14px}
+/* 어두운 판 하단 탭도 같은 알약 */
+html.dark .nav button.on{background:transparent;color:#d8e5cd}   /* 밝은 판처럼 알약(navind)만 — 네모 덩어리 제거 */
+
+/* ── 2026-12-21 작은 반응(마이크로 인터랙션) ①~⑤ + 토스트 — 들어올 땐 ease-out, 나갈 땐 ease-in, 0.2~0.4초 ── */
+.toast{transition:opacity .2s cubic-bezier(.4,0,1,1),transform .2s cubic-bezier(.4,0,1,1);transform:translateY(8px)}
+.toast.show{transition:opacity .25s cubic-bezier(.22,.8,.28,1),transform .25s cubic-bezier(.22,.8,.28,1)}
+/* ① 준비물 체크 — 동그라미 청록 채움 → 체크 선 그리기 */
+.pk{display:flex;align-items:center;gap:12px;padding:9px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pk .box{width:26px;height:26px;flex-shrink:0}
+.pk .box circle{fill:var(--card);stroke:var(--line-2);stroke-width:1.8;transition:fill .2s ease-out,stroke .2s ease-out}
+.pk .box path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .3s cubic-bezier(.22,.8,.28,1) .08s}
+.pk b{transition:color .25s ease-out}
+.pk.on .box circle{fill:var(--teal);stroke:var(--teal)}
+.pk.on .box path{stroke-dashoffset:0}
+.pk.on b{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(90,84,73,.5)}
+/* ② [추가하기]·[저장] 단추가 누른 자리에서 끝남 */
+.donebtn{position:relative;height:50px;margin-top:4px}
+.donebtn .btn{position:absolute;left:50%;top:0;transform:translateX(-50%);width:100%;height:50px;min-height:0;padding:0;overflow:hidden;white-space:nowrap;display:flex;align-items:center;justify-content:center;transition:width .3s cubic-bezier(.22,.8,.28,1),border-radius .3s cubic-bezier(.22,.8,.28,1),background .2s ease-out}
+.donebtn .btn .lbl{display:flex;align-items:center;gap:8px;transition:opacity .15s}
+.donebtn .ring{position:absolute;width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;opacity:0}
+.donebtn .ok{position:absolute;width:22px;height:22px;opacity:0}
+.donebtn .ok path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24}
+.donebtn.s1 .btn,.donebtn.s2 .btn{width:50px;border-radius:25px}
+.donebtn.s1 .btn .lbl,.donebtn.s2 .btn .lbl{opacity:0}
+.donebtn.s1 .ring{opacity:1;animation:donespin .7s linear infinite}
+.donebtn.s2 .btn,.donebtn.s3 .btn{background:var(--teal);border-color:var(--teal)}
+.donebtn.s2 .ok{opacity:1}
+.donebtn.s2 .ok path{animation:donedraw .3s cubic-bezier(.22,.8,.28,1) forwards}
+.donebtn.s3 .btn .lbl{opacity:1}
+@keyframes donespin{to{transform:rotate(360deg)}}
+@keyframes donedraw{to{stroke-dashoffset:0}}
+/* ③ 방금 넣은 일정 줄 — 왼쪽에서 살짝 들어오고 옅은 주황이 가라앉음 */
+.tl .ent.fresh{animation:entin .3s cubic-bezier(.22,.8,.28,1) both,entcool 1.2s ease-out .3s both;border-radius:10px}
+@keyframes entin{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@keyframes entcool{from{background:var(--brand-bg)}to{background:transparent}}
+/* ④ 새로 받은 스탬프 하나만 — 크게 내려와 찍히고 잉크 테가 번짐 */
+.stamp-c.hit{animation:stampin .55s cubic-bezier(.2,.9,.3,1.3) both}
+.stamp-c.hit::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--sink,var(--ink));opacity:0;animation:stamphalo .5s ease-out .12s both;pointer-events:none}
+@keyframes stampin{0%{opacity:0;transform:scale(1.6) rotate(-9deg)}35%{opacity:1;transform:scale(.9) rotate(-2deg)}100%{opacity:1;transform:scale(1) rotate(var(--rot,0deg))}}
+@keyframes stamphalo{0%{opacity:.8;transform:scale(.92)}100%{opacity:0;transform:scale(1.35)}}
+.stamp-got{margin:10px 14px 0;font-size:13px;font-weight:700;color:var(--teal);text-align:center;animation:entin .3s cubic-bezier(.22,.8,.28,1) .45s both}
+/* ⑤ 저장 상태 점 — 저장 중 숨 쉬기, 끝나면 톡 */
+.sync-status[data-state=saving] .sync-dot{animation:syncpulse .9s ease-in-out infinite}
+.sync-status[data-state=saved] .sync-dot{animation:syncpop .32s cubic-bezier(.2,.8,.2,1.25)}
+.sync-status[data-state=saved]{color:var(--teal)}
+@keyframes syncpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+@keyframes syncpop{0%{transform:scale(1)}40%{transform:scale(1.6)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pk .box path,.donebtn .btn,.toast{transition:none!important}.stamp-c.hit,.stamp-c.hit::after,.tl .ent.fresh,.stamp-got,.sync-dot,.donebtn .ring,.donebtn .ok path{animation:none!important}.donebtn .ok path{stroke-dashoffset:0}.stamp-c.hit::after{display:none}}
+
+/* ── 2026-12-22 작은 반응 2차 ⑥~⑫ ── */
+/* ⑥ 시트가 올라올 때 뒤 화면이 살짝 물러남(2D 축소) — 어둠 0.25초 ease-out, 닫힘 0.24초 ease-in */
+/* 평소 .screen 에는 전환을 두지 않습니다(화면 측정이 소수점만큼 어긋나는 것을 봄) — 열릴 때·닫히는 0.26초 동안만 */
+.phone.ovopen > .screen.active{transform:scale(.955) translateY(-6px);transform-origin:50% 0;border-radius:16px;transition:transform .34s cubic-bezier(.22,.8,.28,1),border-radius .34s cubic-bezier(.22,.8,.28,1)}
+.phone.ovclosing > .screen.active{transform-origin:50% 0;transition:transform .24s cubic-bezier(.4,0,1,1),border-radius .24s cubic-bezier(.4,0,1,1)}
+.ov.on{animation:ovin .25s cubic-bezier(.22,.8,.28,1) both}
+/* 닫힘은 전환(transition)이 아니라 움직임(animation)으로 — 열림 움직임을 끄는 순간 전환이 걸리지 않고 바로 사라졌음(v12.4.5) */
+.ov.on.closing{animation:ovout .24s cubic-bezier(.4,0,1,1) both;pointer-events:none}
+.ov.closing .sheet{animation:sheetout .24s cubic-bezier(.4,0,1,1) both!important}
+.ov.closing .modal{animation:modalout .2s cubic-bezier(.4,0,1,1) both!important}
+@keyframes ovout{from{opacity:1}to{opacity:0}}
+@keyframes sheetout{from{transform:none}to{transform:translateY(20px)}}
+@keyframes modalout{from{transform:none}to{transform:scale(.96)}}
+@keyframes ovin{from{opacity:0}to{opacity:1}}
+/* ⑦ 눌림 — 누를 때 .97 로 0.12초, 뗄 때 0.28초 스프링(크기 변화 3% 안) · ⑫ 여행책 화살표 .93 */
+.btn,.card.trip,.album,.ibtn,.bbtn,.action-tile,.stamphd,.qopt,.gaprow{transition:transform .28s cubic-bezier(.2,.8,.2,1.25),box-shadow .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease,opacity .14s ease}
+.btn:active,.card.trip:active,.album:active,.ibtn:active,.action-tile:active,.qopt:active{transform:scale(.97);transition:transform .12s ease-out}
+.bbtn:active{transform:scale(.93);transition:transform .12s ease-out}
+.donebtn .btn{transition:width .3s cubic-bezier(.22,.8,.28,1),border-radius .3s cubic-bezier(.22,.8,.28,1),background .2s ease-out,transform .28s cubic-bezier(.2,.8,.2,1.25)}
+.donebtn .btn:active{transform:translateX(-50%) scale(.97);transition:transform .12s ease-out}
+/* ⑧ 칩은 색만 0.18초 — 폭·높이·글자 굵기 고정(09-30 "울렁거림" 재발 방지) */
+.dseg,.fchip,.rp-chip,.cat-pick .cp,.mood-tiles .mood{transition:color .18s ease-out,background-color .18s ease-out,border-color .18s ease-out}
+.dseg.on{font-weight:700}
+.dseg:active,.fchip:active,.rp-chip:active,.cat-pick .cp:active,.day:active,.mood-tiles .mood:active{transform:none}
+/* ⑩ 스켈레톤 — 실물 카드와 같은 자리·높이, 1.2초 linear, 실물이 오면 0.25초 교차 */
+.skel{padding-top:8px}
+.skel .sk{display:block;background:linear-gradient(90deg,var(--line) 25%,var(--paper) 37%,var(--line) 63%);background-size:400% 100%;animation:shim 1.2s linear infinite}
+.skel-lead{display:flex;flex-direction:column;gap:9px;margin:3px 0 20px;min-height:91px;justify-content:center}
+.skel-row{display:flex;justify-content:space-between;gap:8px;margin-bottom:14px}
+.screen.arrive > *{animation:arrive .25s cubic-bezier(.22,.8,.28,1) both}
+@keyframes arrive{from{opacity:0}to{opacity:1}}
+/* ⑪ DAY 카드 '자세히' — 높이 0.25초, 내용은 0.08초 뒤 */
+.daycard{overflow:hidden}
+.daycard .tl.enter{animation:arrive .2s ease-out .08s both}
+@media(prefers-reduced-motion:reduce){.phone.ovopen > .screen.active{transform:none;border-radius:0}.ov.on.closing{opacity:0}.skel .sk{animation:none!important}}
+
+/* ── 2026-12-22 v12.4.6 모양 문제 수정 ── */
+/* 두 글자 호칭(아빠·엄마·할아·할머) 끝이 옆 동그라미에 3.3px 가려지던 것 — 겹침을 8px → 3px */
+.avatars span.two+span{margin-left:-3px}
+/* 여행 추천 분류 칩: 오른쪽이 잘리지 않게 줄바꿈 */
+.go-themes{flex-wrap:wrap;overflow:visible}
+/* 내 여행: 카드와 아래 단추가 붙어 있던 것 */
+.trip-grid{margin-bottom:16px}

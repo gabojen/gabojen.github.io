@@ -250,5 +250,54 @@
     return {items, madeAt:day(value.madeAt), ages:typeof value.ages==='string'?value.ages.slice(0,20):'19~34세',
       recent:Array.isArray(value.recent)?value.recent.map(day):[], base:Array.isArray(value.base)?value.base.map(day):[]};
   }
-  return { normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  /* ── 풍경 고르기 (2026-12-22, 그림 6장) ──
+     여행지 이름에서 먼저 나오는 낱말로 고릅니다. 예전에는 '산'·'들' 한 글자만 있어도 산·들판이 되어
+     울산·군산이 산으로, '친구들'이 들판으로 나왔습니다. 못 알아본 곳은 아무거나 고르지 않고 '언덕과 길'로 갑니다. */
+  const SCENE_WORDS = {
+    abroadSea:['다낭','나트랑','푸켓','발리','보라카이','세부','코타키나발루','괌','사이판','하와이','몰디브','방콕','치앙마이','태국','호치민','하노이','베트남','푸꾸옥','하롱','싱가포르','말레이시아','쿠알라룸푸르','캄보디아','앙코르','씨엠립','라오스','루앙프라방','인도네시아','필리핀','마닐라','동남아'],
+    abroad:['일본','도쿄','동경','오사카','교토','후쿠오카','나고야','하코네','가마쿠라','벳푸','유후인','가나자와','다카야마','고베','히로시마','오키나와','삿포로','홋카이도','니세코','대만','타이베이','상하이','베이징','홍콩','마카오','중국','칭다오','뉴욕','시애틀','샌프란시스코','로스앤젤레스','미국','캐나다','밴쿠버','시드니','멜버른','호주','뉴질랜드','두바이','유럽','파리','런던','로마','밀라노','피렌체','베네치아','베니스','이탈리아','프랑스','스페인','바르셀로나','마드리드','독일','베를린','뮌헨','체코','프라하','오스트리아','비엔나','암스테르담','네덜란드','리스본','포르투','크로아티아','두브로브니크','그리스','아테네','산토리니','니스','영국','에든버러','스위스','알프스','인터라켄','핀란드','아이슬란드','노르웨이','스톡홀름','튀르키예','터키','이스탄불','네팔','히말라야','몽골','해외'],
+    seoul:['서울'],
+    sea:['제주','부산','강릉','속초','양양','동해','삼척','울진','영덕','포항','여수','통영','거제','남해','서해','태안','안면도','보령','대천','변산','완도','진도','신안','목포','울릉','독도','강화도','을왕리','해운대','경포','월정','협재','바다','해변','해수욕','바닷가','등대','크루즈','거문도','홍도','외도','선유도'],
+    mount:['설악','지리산','한라산','오름','태백','계룡산','북한산','소백산','덕유산','오대산','치악산','내장산','등산','둘레길','트레킹','숲','계곡','캠핑','글램핑','차박','수목원','휴양림','가평','양평','인제','정선','평창']
+  };
+  /* '산'으로 끝나지만 산이 아닌 고장 */
+  const SAN_TOWNS = ['울산','군산','부산','안산','서산','논산','아산','익산','경산','양산','오산','용산','마산','예산','괴산','금산','일산','원산','둔산'];
+  /* 제목은 사람 이름·말버릇이 섞여 있어 헷갈리는 낱말을 뺍니다 ('세부 일정', '테니스', '서울에서 출발') */
+  const TITLE_SKIP = ['서울','세부','니스','파리','로마','발리','오름','동해','인제','진도','외도','해외'];
+  const season = ds => { const m=Number(String(ds||'').slice(5,7)); return !m||m===12||m<=2?'winter':m<=5?'spring':m<=8?'summer':'autumn'; };
+  function firstPlaceKind(value, isTitle) {
+    const s=String(value||''); let kind='', at=Infinity;
+    for (const [k,words] of Object.entries(SCENE_WORDS)) for (const w of words) {
+      if (isTitle && TITLE_SKIP.includes(w)) continue;
+      const i=s.indexOf(w); if (i<0||i>=at) continue;
+      if (w==='니스' && /[가-힣]/.test(s[i-1]||'')) continue;
+      kind=k; at=i;
+    }
+    for (const m of s.matchAll(/[가-힣]{1,}산(?=$|[\s·,./()]|국립공원|에서|으로|에)/g)) {
+      if (m.index<at && !SAN_TOWNS.some(t=>m[0].endsWith(t))) { if (isTitle&&/(우|예|정|계|생|재|유)산$/.test(m[0])) continue; kind='mount'; at=m.index; }
+    }
+    return kind;
+  }
+  function pickScene(place, title, start) {
+    const se=season(start), kind=firstPlaceKind(place,false)||firstPlaceKind(title,true);
+    if (kind==='abroadSea') return 'sea-summer';
+    if (kind==='abroad') return 'abroad';
+    if (kind==='seoul') return 'seoul-spring';
+    if (kind==='sea') return se==='spring'||se==='summer'?'sea-summer':'sea-winter';
+    if (kind==='mount' && se==='autumn') return 'mount-autumn';
+    if (/스키|스노보드|설경|눈꽃|눈썰매/.test(String(place||'')+' '+String(title||''))) return 'hills-winter';
+    return 'hills-'+se;
+  }
+  /* 교통편이 무엇인지 — 예전에는 자가용·기차도 모두 비행기 그림이었습니다. 알 수 없으면 '이동'으로 둡니다 */
+  function transportKind(...parts) {
+    const s=parts.filter(Boolean).join(' ');
+    if (/KTX|SRT|ITX|기차|열차|무궁화|새마을|지하철|전철|신칸센/i.test(s)) return 'train';
+    if (/비행|항공|공항|에어|탑승|\b[A-Z][A-Z0-9]\s?\d{3,4}\b/.test(s)) return 'plane';
+    if (/버스|터미널/.test(s)) return 'bus';
+    if (/여객선|페리|유람선|배편|승선/.test(s)) return 'ship';
+    if (/자가용|자차|승용차|운전|렌트|택시|카시트|차\s?\d대|휴게소|주차/.test(s)) return 'car';
+    if (/[가-힣]{2,}역(?=$|[\s·,.()→-]|에서|까지|으로|도착|출발)/.test(s) && !/(지역|구역|영역)(?=$|\s)/.test(s)) return 'train';
+    return 'route';
+  }
+  return { pickScene, transportKind, firstPlaceKind, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
 });

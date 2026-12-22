@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 여행가보젠 · Release 12.4.2 · 배포 절차는 README.md 참고. -->
+<!-- 여행가보젠 · Release 12.5.0 · 배포 절차는 README.md 참고. -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -17,8 +17,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png?v=12.0.8">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=12.0.8">
 <link rel="manifest" href="manifest.webmanifest?v=12.0.8">
-<script src="assets/release-core.js?v=12.4.2-20261030.1"></script>
-<script src="assets/release-config.js?v=12.4.2-20261030.1"></script>
+<script src="assets/release-core.js?v=12.5.0-20261222.9"></script>
+<script src="assets/release-config.js?v=12.5.0-20261222.9"></script>
 <script>
   /* 화면 테마 — 기본은 '밝게'. 사용자가 직접 고른 경우에만 기억합니다.
      (이전 버전이 자동으로 저장해둔 값은 무시하고 초기화) */
@@ -56,9 +56,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
 
-<link rel="stylesheet" href="assets/legacy.css?v=12.4.2-20261030.1">
-<link rel="stylesheet" href="assets/release.css?v=12.4.2-20261030.1">
-<link rel="stylesheet" href="assets/onboarding.css?v=12.4.2-20261030.1">
+<link rel="stylesheet" href="assets/legacy.css?v=12.5.0-20261222.9">
+<link rel="stylesheet" href="assets/release.css?v=12.5.0-20261222.9">
+<link rel="stylesheet" href="assets/onboarding.css?v=12.5.0-20261222.9">
+<link rel="stylesheet" href="assets/road.css?v=12.5.0-20261222.9">
 </head>
 <body>
 
@@ -83,7 +84,13 @@
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
   <symbol id="i-suitcase" viewBox="0 0 24 24"><path d="M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2" /> <path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14" /> <path d="M10 20h4" /> <circle cx="16" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+  <symbol id="i-roadpin" viewBox="0 0 29 40"><path d="M14.5 40C5 28 .5 21.5.5 14a14 14 0 1 1 28 0c0 7.5-4.5 14-14 26Z" style="fill:var(--road)" stroke="none"/><circle cx="14.5" cy="14" r="5.2" fill="#fff" stroke="none"/></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20"/></symbol>
+<symbol id="i-train" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16M12 3v8M8 19l-2 3M18 22l-2-3M8 15h.01M16 15h.01"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11H4ZM4 12h16M12 4v8M6 17v3M18 17v3M8 14.500h.01M16 14.500h.01"/></symbol>
+<symbol id="i-ship" viewBox="0 0 24 24"><path d="M12 10.189V14M12 2v3M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6M19.38 20A11.600 11.600 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.600 11.600 0 0 0 2.810 7.760M2 21c.6.5 1.200 1 2.500 1 2.500 0 2.500-2 5-2 1.300 0 1.900.5 2.500 1s1.200 1 2.500 1c2.500 0 2.500-2 5-2 1.300 0 1.900.5 2.500 1"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.500a3.500 3.500 0 0 0 0-7h-11a3.500 3.500 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol>
@@ -108,7 +115,7 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
   <symbol id="i-vote" viewBox="0 0 24 24"><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /> <path d="M7 10v12" /></symbol>
-  <symbol id="i-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
@@ -126,7 +133,6 @@
     <button class="ibtn" id="acctBtn" onclick="openAccount()" aria-label="내 계정"><svg class="ic"><use href="#i-users"/></svg></button>
   </div>
 
-  <div id="syncStatus" class="sync-status" role="status" aria-live="polite" hidden></div>
   <!-- 로그인 / 회원가입 -->
   <div class="screen active" id="login" tabindex="-1" aria-label="로그인">
     <!-- 겉표지: 표지 그림은 앱이 코드로 그리므로(coverArt) 화면이 뜬 뒤 채웁니다 -->
@@ -169,12 +175,16 @@
   <div class="screen" id="apply"></div>
   <div class="screen" id="go"></div>
 
+  <div id="syncStatus" class="sync-status" role="status" aria-live="polite" hidden></div>
   <nav class="nav hidden" id="nav" aria-label="주요 메뉴">
-    <span class="navind" id="navInd" aria-hidden="true"></span>
-    <button data-tab="today" onclick="switchTab('today')"><span class="icw"><svg class="ic"><use href="#i-home"/></svg></span>홈</button>
-    <button data-tab="trips" onclick="switchTab('trips')"><span class="icw"><svg class="ic"><use href="#i-suitcase"/></svg></span>내 여행</button>
-    <button data-tab="history" onclick="switchTab('history')"><span class="icw"><svg class="ic"><use href="#i-camera"/></svg></span>추억</button>
-    <button data-tab="go" onclick="switchTab('go')"><span class="icw"><svg class="ic"><use href="#i-compass"/></svg></span>여행 추천</button>
+    <div class="way" id="navWay" style="--n:0">
+    <button data-tab="today" onclick="switchTab('today')"><i></i>홈</button>
+    <button data-tab="trips" onclick="switchTab('trips')"><i></i>내 여행</button>
+    <button class="add" id="navAdd" onclick="navAdd()"><u><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></u><span id="navAddText">새 여행</span></button>
+    <button data-tab="history" onclick="switchTab('history')"><i></i>추억</button>
+    <button data-tab="go" onclick="switchTab('go')"><i></i>여행 추천</button>
+    <span class="pinm" id="navInd" aria-hidden="true"><svg viewBox="0 0 29 40"><use href="#i-roadpin"/></svg></span>
+    </div>
   </nav>
 
   <div class="ov" id="ov"><div id="ovc"></div></div>
@@ -200,7 +210,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=12.4.2-20261030.1"></script>
+<script src="assets/app.js?v=12.5.0-20261222.9"></script>
 
 <!-- ============================================================================
      카카오맵 연결부
@@ -238,9 +248,10 @@
         integrity="sha384-of9+7+NatETMGM6bD9jQR1JCZsMeu1PCmLrYwP8OFF0BmrhyO8nl6QW9NT1rQhHB"
         crossorigin="anonymous" referrerpolicy="no-referrer"
         onerror="window.__animeFailed=1"></script>
-<script src="assets/onboarding.js?v=12.4.2-20261030.1"></script>
-<script src="assets/release-ui.js?v=12.4.2-20261030.1"></script>
+<script src="assets/onboarding.js?v=12.5.0-20261222.9"></script>
+<script src="assets/release-ui.js?v=12.5.0-20261222.9"></script>
+<script src="assets/road.js?v=12.5.0-20261222.9"></script>
 
-<script type="module" src="assets/firebase.js?v=12.4.2-20261030.1" onerror="window.showBootError()"></script>
+<script type="module" src="assets/firebase.js?v=12.5.0-20261222.9" onerror="window.showBootError()"></script>
 </body>
 </html>

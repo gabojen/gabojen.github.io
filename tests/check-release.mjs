@@ -12,7 +12,7 @@ const problems = [];
 const bad = m => problems.push(m);
 
 /* 1. 자바스크립트 문법 */
-for (const f of ['assets/app.js', 'assets/release-ui.js', 'assets/release-core.js', 'assets/release-config.js', 'assets/onboarding.js', 'sw.js']) {
+for (const f of ['assets/app.js', 'assets/release-ui.js', 'assets/road.js', 'assets/release-core.js', 'assets/release-config.js', 'assets/onboarding.js', 'sw.js']) {
   if (!existsSync(path.join(root, f))) { bad(`파일 없음: ${f}`); continue; }
   try { execFileSync('node', ['--check', path.join(root, f)], { stdio: 'pipe' }); } catch (e) { bad(`문법 오류: ${f}\n${String(e.stderr || e.message).slice(0, 400)}`); }
 }
@@ -21,8 +21,8 @@ try { new Function(read('assets/firebase.js').replace(/^import[\s\S]*?;\n/gm, ''
 
 /* 2. index.html 캐시 문자열이 모든 자산에서 같은가 */
 const html = read('index.html');
-const vs = [...html.matchAll(/assets\/(?:app|release-core|release-config|release-ui|onboarding|firebase)\.js\?v=([^"']+)|assets\/(?:legacy|release|onboarding)\.css\?v=([^"']+)/g)].map(m => m[1] || m[2]);
-if (vs.length < 9) bad(`index.html 에 ?v= 캐시 문자열이 ${vs.length}개뿐입니다 (9개여야 함)`);
+const vs = [...html.matchAll(/assets\/(?:app|release-core|release-config|release-ui|road|onboarding|firebase)\.js\?v=([^"']+)|assets\/(?:legacy|release|onboarding|road)\.css\?v=([^"']+)/g)].map(m => m[1] || m[2]);
+if (vs.length < 11) bad(`index.html 에 ?v= 캐시 문자열이 ${vs.length}개뿐입니다 (11개여야 함)`);
 if (new Set(vs).size > 1) bad(`index.html 캐시 문자열이 섞여 있습니다: ${[...new Set(vs)].join(', ')} — 고친 파일만 올리면 폰이 옛 파일을 씁니다`);
 
 /* 3. 버전 표기 일치: APP_VERSION · release-config.version · index.html 주석 */
@@ -54,6 +54,10 @@ else {
 /* 5. 서비스 워커·매니페스트가 가리키는 파일 존재 */
 for (const f of ['offline.html', 'assets/brand.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest.webmanifest', 'privacy.html', 'account-deletion.html'])
   if (!existsSync(path.join(root, f))) bad(`배포에 필요한 파일이 없습니다: ${f}`);
+
+/* 5-2. 풍경 그림 — 규칙이 고를 수 있는 그림이 밝은 화면·어두운 화면·짧은 그림까지 모두 있는가 (하나라도 빠지면 홈이 빈 하늘로 나옵니다) */
+for (const k of ['sea-winter', 'sea-summer', 'mount-autumn', 'seoul-spring', 'abroad', 'hills-spring', 'hills-summer', 'hills-autumn', 'hills-winter'])
+  for (const x of ['', '-strip', '-dark', '-strip-dark']) if (!existsSync(path.join(root, 'assets/scenes', k + x + '.svg'))) bad(`풍경 그림이 없습니다: assets/scenes/${k + x}.svg`);
 
 /* 6. 비밀값이 섞여 들어오지 않았는가 (서버 비밀키·개인 토큰 형태) */
 for (const f of ['assets/app.js', 'assets/firebase.js', 'assets/release-config.js', 'news-maker.html', 'index.html'])

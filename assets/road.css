@@ -1,0 +1,238 @@
+/* 「길」 디자인 (2026-12-22, v12.5.0) — 가장 마지막에 불러옵니다.
+   글자 50·22·17·14, 굵기 500·800, 벽돌색 길. 풍경 그림의 맞춤 값은 .project/redesign-20261222/scenes/scenes.json 과 같습니다. */
+:root{--ink:#2a1b16;--ink-2:#4a3730;--muted:#6d5a53;--paper:#fff;--card:#fff;--line:#ecdfd2;--line-2:#d3bfae;--brand:#b5411f;--brand-ink:#a63a1a;--brand-bg:#fbeadd;--teal:#7a3b22;
+  --road:#b5411f;--navbg:#fff6ec;--syncoff:#f6dfc0;--rail:max(35px,8.974cqw);--railw:max(10px,2.564cqw)}
+html.dark{--ink:#f7ece2;--ink-2:#e0d0c5;--muted:#c4b2a7;--paper:#1b1411;--card:#271d18;--line:#43342c;--line-2:#6a5247;--brand:#e8794f;--brand-ink:#f0946f;--brand-bg:#432a1f;--teal:#f0b498;
+  --road:#e8794f;--navbg:#271d18;--syncoff:#4a3420}
+body{background:#ece5dc}html.dark body{background:#120c0a}
+#today,#detail{padding:0;container-type:inline-size}
+.phone.bare .topbar{display:none}
+
+/* ───────── 아래 메뉴바: 길 위의 핀 ───────── */
+.way{position:relative;display:grid;grid-template-columns:repeat(var(--c),1fr)}
+.way::before{content:"";position:absolute;left:0;right:0;top:var(--y);height:var(--h);background:var(--road);transform:translateY(-50%)}
+.way button{position:relative;text-align:center;font:500 14px/18px var(--font-body);letter-spacing:-.01em;color:var(--ink);background:none;border:0;cursor:pointer;min-width:0}
+.way button>i{position:absolute;left:50%;top:var(--y);width:var(--d);height:var(--d);border-radius:50%;background:var(--card);border:3px solid var(--road);transform:translate(-50%,-50%)}
+.way button.on{font-weight:800}.way button.on>i{opacity:0}
+.way .pinm{position:absolute;top:var(--y);left:0;width:calc(100%/var(--c));transform:translateX(calc(var(--n)*100%));transition:transform .36s cubic-bezier(.3,.9,.3,1);pointer-events:none;z-index:2}
+.way .pinm svg{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);width:27px;height:37px}
+.way.nopin .pinm{display:none}
+.nav{--c:5;--y:36px;--h:8px;--d:17px;display:block;position:relative;z-index:6;background:var(--navbg);border:0;padding:0 0 calc(6px + env(safe-area-inset-bottom));-webkit-backdrop-filter:none;backdrop-filter:none}
+html.dark .nav{background:var(--navbg)}
+.nav::before,.nav::after{display:none!important}.nav .way{height:82px}
+.nav button,.nav button.on,html.dark .nav button.on{display:block;min-height:82px;padding:58px 0 0;font-size:14px;color:var(--ink);background:none;border-radius:0}
+.nav .add{font-weight:800}
+.nav .add u{position:absolute;left:50%;top:15px;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:var(--ink);color:var(--navbg);display:grid;place-items:center;text-decoration:none;box-shadow:0 0 0 4px var(--navbg)}
+.nav .add svg{width:22px;height:22px;stroke-width:2.6}
+@media(max-width:350px){.nav button,.nav button.on{font-size:13px;letter-spacing:-.04em}}
+
+/* ───────── 저장 상태: 메뉴바 바로 위 한 줄, 평소에는 없음 ───────── */
+.sync-status{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:36px;padding:0 20px;background:var(--navbg);border-top:1px solid var(--line);color:var(--ink);font-size:14px;font-weight:800;position:relative;z-index:6}
+.sync-status[data-state=saved]{color:var(--ink)}
+.sync-status svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sync-status .ring{width:16px;height:16px;flex:none;border-radius:50%;border:3px solid var(--line-2);border-top-color:var(--road);animation:roadspin 1s linear infinite}@keyframes roadspin{to{transform:rotate(1turn)}}
+.sync-status[data-state=offline],html.dark .sync-status[data-state=offline]{min-height:52px;background:var(--syncoff);color:var(--ink)}
+.sync-status[data-state=error],html.dark .sync-status[data-state=error]{min-height:68px;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;padding:12px 20px;background:var(--ink);color:var(--paper);border-top:0}
+.sync-status button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--paper);color:var(--ink);font:800 14px var(--font-body);text-decoration:none;white-space:nowrap}
+.toast{bottom:calc(104px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);border-radius:10px}
+
+/* ───────── 풍경 위 ───────── */
+.road{color:var(--ink);font-weight:500;letter-spacing:-.01em;background:var(--paper);min-height:100%}
+.road button{padding:0;font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;letter-spacing:inherit}
+.road svg.ic,.road button>svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.road .art{position:absolute;left:0;bottom:0;width:max(390px,100%);height:auto;max-width:none;display:block;pointer-events:none;user-select:none}
+.road .post{position:relative;overflow:hidden;background:var(--sky0);min-height:max(516px,132.3cqw);padding-bottom:max(313px,80.3cqw)}
+.road .in{position:relative;padding-top:env(safe-area-inset-top)}
+.road .brand{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 8px 0 20px;font-size:17px;font-weight:800}
+.road .ib{width:48px;height:48px;display:grid;place-items:center;flex:none}.road .ib svg{width:24px;height:24px}
+.road .t{padding:4px 20px 0}
+.road .big{margin:0;font-weight:800;letter-spacing:-.05em;line-height:1.15;font-size:clamp(34px,calc((100cqw - 40px)/var(--em)),50px)}
+.road .ttl{margin:6px 0 0;font-size:17px;line-height:1.45;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.road .facts{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:6px;font-size:14px;line-height:22px}
+.road .dday{position:absolute;left:max(292px,74.872cqw);bottom:max(258px,66.154cqw);transform:translate(-50%,50%);font-size:22px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.road .gobtn{position:absolute;right:20px;bottom:14px;height:52px;padding:0 24px;border-radius:99px;background:var(--ink);color:var(--paper);font-size:17px;font-weight:800;white-space:nowrap}
+@container (max-width:350px){.road .dday{left:262px}.road .gobtn{bottom:2px;height:48px}}
+
+/* ───────── 길 위의 한 줄 ───────── */
+.road h3{margin:0}.road .h22{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.3}.road .h22 span{margin-left:8px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.road .rail{position:relative}.road .rail::before{content:"";position:absolute;left:var(--rail);width:var(--railw);top:0;bottom:0;background:var(--road)}
+.road .hd{position:relative;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 12px;min-height:44px;padding:4px 20px 0 76px}.road .hd>span{font-size:14px;color:var(--muted)}
+.road .stop{position:relative;padding:0 20px 0 76px}
+.road .mk{position:absolute;left:calc(var(--rail) + var(--railw)/2 - 18px);top:14px;width:36px;height:36px;border-radius:50%;background:var(--card);border:3px solid var(--road);display:grid;place-items:center;z-index:1}.road .mk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.road .stop.next>.mk{background:var(--road);color:#fff}html.dark .road .stop.next>.mk{color:#1b1411}html.dark .road .dday{color:#2a1b16}html.dark .way button>i{background:var(--paper)}
+.road .rh{display:block;width:100%;min-height:44px;padding:12px 0}
+.road .tm{display:flex;gap:8px;font-size:14px;line-height:20px;color:var(--muted)}.road .tm b{font-size:17px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}.road .tm em{font-style:normal;font-weight:800}.road .next .tm b,.road .next .tm em{color:var(--brand-ink)}
+.road .nm{display:block;margin-top:1px;font-size:17px;font-weight:800;line-height:24px;letter-spacing:-.02em}
+.road .pl{display:block;font-size:14px;line-height:21px;color:var(--muted)}
+.road .stop.past>.mk{border-color:var(--line-2)}.road .stop.past .tm b,.road .stop.past .nm{color:var(--muted)}
+.road .txt{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0;font-size:14px;font-weight:800;white-space:nowrap}
+.road .todo{position:relative;display:flex;flex-wrap:wrap;column-gap:22px;padding:8px 20px 12px 76px}
+.road .todo::before,.road .later::before{content:"";position:absolute;left:calc(var(--rail) + var(--railw)/2 - 3px);width:6px;top:0;bottom:0;background:radial-gradient(circle,var(--road) 2.8px,transparent 3.2px) 0 5px/6px 14px repeat-y}
+.road .later{position:relative}
+.road .share{margin:0;padding:12px 20px 28px 76px;font-size:14px;color:var(--muted)}
+.road .none{margin:0;padding:4px 20px 12px 76px;font-size:14px;color:var(--muted)}
+.road .leg{display:block;margin:0;padding:2px 20px 6px 76px;background:none;border:0;font-size:14px;font-weight:500;line-height:21px;color:var(--muted)}.road .leg.hidden{display:none}.road .leg::before,.road .leg::after{display:none}
+.road .leg svg{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2}.road .leg b{font-weight:800;color:var(--ink)}.road .leg .warn{color:var(--brand-ink);font-weight:800}
+.road .gapline{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:0 20px 0 76px;font-size:14px;color:var(--muted)}.road .gapline .txt{color:var(--ink)}
+.road .stop.fresh{animation:roadfresh 1.6s ease-out}@keyframes roadfresh{0%,35%{background:var(--brand-bg)}to{background:transparent}}
+
+/* ───────── 여행 상세 ───────── */
+.road .sky{background:linear-gradient(180deg,var(--sky0),var(--sky));padding-top:env(safe-area-inset-top)}
+.road .dn{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 8px}
+.road.detail .t{padding-top:0}.road.detail h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.035em;line-height:1.32;text-wrap:balance}
+.road.detail button.facts{min-height:44px;margin:0;padding:0;align-items:center;text-align:left}.road button.facts svg{width:16px;height:16px}
+.road .ppl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 12px;padding:0 20px}
+.road .days{--y:28px;--h:5px;--d:13px;background:var(--sky);padding:2px 20px 0;box-shadow:0 0 0 1px var(--sky)}.road .days.stick{position:sticky;top:0;z-index:5}
+.road .days button{height:62px;padding:40px 0 0;text-align:center}.road .days .pinm svg{width:23px;height:32px}.road .days .way::before{left:-20px;right:-20px}
+.road .days.many{padding-left:6px;padding-right:6px}.road .days.many button{height:80px}.road .days.many .way::before{left:-6px;right:-6px}.road .days b{display:block;font-weight:inherit;font-variant-numeric:tabular-nums}
+.road .land{background:var(--sky)}
+.road .flt{display:flex;justify-content:space-between;padding:0 20px 4px}.road .flt button{min-height:46px;min-width:44px;font-size:14px;font-weight:500;white-space:nowrap}.road .flt .on{font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-color:var(--road)}
+@container (max-width:350px){.road .flt{padding:0 12px 4px}.road .flt button{font-size:13px;letter-spacing:-.04em}}
+.road .hill{position:relative;height:calc(max(64px,16.41cqw) + 8px);margin-top:-8px;overflow:hidden;pointer-events:none;background:linear-gradient(transparent 80%,var(--paper) 80%)}
+.road .unfold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s}.road .unfold>div{overflow:hidden;min-height:0}
+.road .open>.unfold{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .24s cubic-bezier(.2,.7,.2,1)}
+.road .xd{padding-bottom:6px}.road .xd .map{margin:0 0 8px}.road .xd .btn{border-radius:99px}
+.road .cbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin:0}.road .cbtn{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0;font-size:14px;font-weight:800;color:var(--ink)}
+.road .by{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}.road .by svg{width:16px;height:16px}
+.road .addphoto{margin:0;padding:0;min-height:44px;font-size:14px;font-weight:800;color:var(--ink)}.road .addphoto em{font-style:normal;font-weight:500}
+.road .unfold .leg{padding-left:0}
+.road .block{margin:20px 20px 0;padding:20px 0 4px;border-top:1px solid var(--line)}.road .block p{margin:4px 0;font-size:14px;line-height:1.6;color:var(--muted)}
+.road .line{display:flex;align-items:center;gap:8px;padding:6px 0}.road .line>div{flex:1;min-width:0}.road .line b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em}.road .line span{font-size:14px;color:var(--muted)}.road .line .txt.on{color:var(--brand-ink)}
+.road .pk{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border:0}.road .pk b{font-size:17px;font-weight:800;letter-spacing:-.02em}.road .pk span{display:block;font-size:14px;color:var(--muted)}
+.road .block+.share{padding-left:20px;padding-top:20px}
+.road.empty-road .rh{padding:12px 0}
+.skel.home{margin:0}.skel-stops{display:grid;gap:18px;padding:20px 20px 0 76px}
+
+/* ───────── 넓은 화면 ───────── 그림은 더 키우지 않고 왼쪽 칸에, 목록은 오른쪽 칸에 */
+@container (min-width:481px) and (max-width:759px){.road{max-width:480px;margin:0 auto}.road .post{border-radius:0 0 24px 24px}}
+@container (min-width:481px){.road{--rail:35px;--railw:10px}.road .art{width:390px}.road .post{min-height:516px;padding-bottom:313px}.road .dday{left:292px;bottom:258px}.road .hill{height:72px}}
+@container (min-width:760px){
+  .road.home{display:grid;grid-template-columns:390px minmax(0,560px);gap:32px;padding:28px 32px;align-items:start}.road.home .post{border-radius:24px}.road.home .in .brand{height:44px}
+  .road.detail{display:grid;grid-template-columns:390px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:32px;padding:28px 32px;align-items:start}
+  .road.detail .head,.road.detail .days,.road.detail .land{grid-column:1}.road.detail .sky{border-radius:24px 24px 0 0}.road.detail .days.stick{position:relative}.road.detail .land{border-radius:0 0 24px 24px;overflow:hidden}
+  .road.detail .list{grid-column:2;grid-row:1/span 3;max-width:640px}
+}
+@media(min-width:900px){
+  .nav{position:absolute;left:0;top:100px;bottom:0;width:212px;padding:8px 0;border-right:1px solid var(--line);background:var(--paper)}
+  .workspace-brand{z-index:7}.phone:not([data-screen=login]){background:var(--paper)}
+  .nav .way{display:block;height:auto;--y:28px}.nav .way::before{left:36px;right:auto;top:0;bottom:0;width:8px;height:auto;transform:none}
+  .nav button,.nav button.on,html.dark .nav button.on{width:100%;min-height:56px;height:56px;padding:0 0 0 72px;text-align:left;font-size:17px}.nav button>i{left:40px;top:28px}
+  .nav .add u{left:40px;top:10px;width:36px;height:36px;margin-left:-18px;box-shadow:0 0 0 4px var(--paper)}
+  .nav .pinm{left:0;top:0;width:80px;height:56px;transform:translateY(calc(var(--n)*100%))}.nav .pinm svg{left:40px;bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){.way .pinm,.road .unfold{transition:none!important}.sync-status .ring,.road .stop.fresh{animation:none!important}}
+@media print{.phone.bare .topbar{display:none!important}.road .post,.road .sky{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ───────── 내 여행 ───────── */
+#trips{padding:4px 0 0;container-type:inline-size}#trips .road .rail{padding-bottom:4px}
+.road .photo{display:block;height:128px;margin-top:10px;border-radius:14px;background-size:cover;background-position:center 60%}
+.road .stop.trip .rh{padding-bottom:4px}.road .who{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px;padding:0;font-size:14px;font-weight:500;color:var(--muted)}
+.road .who .avatars span{border-color:var(--paper)}
+
+/* ───────── 나머지 화면도 같은 글자·굵기·모서리·버튼으로 ─────────
+   글자 34(화면 이름)·22·17·14 / 굵기 500·800 / 버튼은 알약, 카드 16, 칸 12 */
+.topbar,.topbar.stuck{background:var(--paper);border-bottom:0;box-shadow:none;min-height:68px;padding:calc(env(safe-area-inset-top) + 10px) 8px 6px 20px}
+.topbar h1{font-size:34px;font-weight:800;letter-spacing:-.05em;line-height:1.2;margin:0}
+.phone:is([data-screen=paste],[data-screen=report],[data-screen=apply],[data-screen=album]) .topbar{padding-left:8px}.phone:is([data-screen=paste],[data-screen=report],[data-screen=apply],[data-screen=album]) .topbar h1{font-size:22px;letter-spacing:-.035em}
+.topbar .kicker{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:0}
+.topbar .ibtn{width:48px;height:48px;border:0;background:none;box-shadow:none;color:var(--ink)}.topbar .ibtn svg{width:24px;height:24px;stroke-width:2.2}
+#go .page-lead .section-label,#go .page-lead h2{display:none}.page-lead{margin:0 0 20px}.page-lead p{font-size:14px;margin:0}
+:is(#history,#go,#ovc,#paste) :is(p,small,em,label,summary,select,.small,.muted,.fld,.eyebrow,.rchip,.chip-btn,.rp-chip,.cbtn,.lnk,.yr,.stamp,.sig,.vbadge,.place-intro,.go-more,.go-source,.go-reason,.mood span,.cp span,.section-heading span,.stat em){font-size:14px;letter-spacing:-.01em}
+:is(#history,#go,#ovc,#paste) :is(h2,h3){font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.35}
+:is(#history,#go,#ovc,#paste) :is(b,strong,h4,.eyebrow,.fld,.lnk,.btn,.chip-btn,.cbtn,label){font-weight:800}
+:is(#history,#go,#ovc,#paste) :is(p,small,em,.muted,.small,.rchip,.rp-chip){font-weight:500}:is(#history,#go,#ovc) :is(.rchip,.rp-chip).on{font-weight:800}
+:is(#history,#go,#ovc,#paste) :is(.place-copy b,.fcard b,.row b,.menu b,.stampcard b,.album .cap b,.mrow b){font-size:17px;letter-spacing:-.02em}
+#history .stat b{font-size:34px;letter-spacing:-.04em}#history .stat .sic{display:none}
+.eyebrow{font-weight:800}.eyebrow::after{display:none}
+.btn,.btn.ghost,.btn.brand{border-radius:99px;font-weight:800;font-size:17px;min-height:52px;box-shadow:none}.btn.sm{font-size:14px;min-height:44px}
+.btn.brand,.donebtn .btn.brand,html.dark .btn.brand{background:var(--ink);color:var(--paper);border-color:var(--ink)}.btn.ghost{border:1.5px solid var(--line-2);background:var(--card);color:var(--ink)}
+.btn em{font-weight:500}
+.rchip,.chip-btn,.rp-chip,.cat-pick .cp{min-height:44px}.rchip,.rp-chip{padding-left:16px;padding-right:16px}
+.card,.menu,.vote,.region-picker,.rp{border-radius:16px;box-shadow:none}.input,select.input,.mood,.cat-pick .cp{border-radius:12px}
+.sheet{border-radius:24px 24px 0 0}.sheetX{width:44px;height:44px;border:0;background:none;box-shadow:none}
+.cat-pick .cp.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}.cat-pick .cp.on svg,.cat-pick .cp.on .ic{color:var(--paper);stroke:var(--paper)}#ovc .rp-nav{width:44px;height:44px}#ovc .rp-d{min-height:44px}
+#ovc .rp-d{font-weight:500}
+@media(min-width:900px){.topbar{padding:22px 32px 6px}.sheet{border-radius:24px}#trips .road{max-width:640px;margin:0 32px}#trips>.btn{max-width:none}}
+html.dark .topbar .ibtn,html.dark .sheetX{background:none}
+html.dark :is(.input,select.input){background:var(--card);color:var(--ink);border-color:var(--line-2)}
+.stampcard,.stampcard button,.stamphd{color:var(--ink)}
+:is(.rchip,.rp-chip,.qopt,.chip-btn).on,html.dark :is(.rchip,.rp-chip,.qopt,.chip-btn).on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#album .muted{color:rgba(255,255,255,.86)}
+/* 서비스 둘러보기의 예시 일정도 실제 화면처럼 길 위에 */
+.intro-row{border-bottom:0;position:relative}.intro-row::before{content:"";position:absolute;left:14px;width:6px;top:0;bottom:0;background:var(--road)}
+.intro-row-icon{position:relative;border-radius:50%;border:3px solid var(--road);background:var(--card);color:var(--ink)}.intro-day{border-bottom:0}
+/* 어두운 화면에서 묻히던 글자 (대비 4.5 이상으로) */
+#ovc .muted{opacity:1!important}
+html.dark .vbadge{color:#c9efd6!important}
+html.dark #ovc .btn.ghost[style*="B23B3B"]{color:#ff9d8f!important}
+html.dark :is(.tagme,.rp-d.on,.rp-d.a,.rp-d.b){color:#1b1411}
+html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-child{color:#9cc4f0}
+.input::placeholder{color:var(--muted)}html.dark .input{color-scheme:dark}
+
+/* ── 검수 반영 (2026-12-22) ── */
+/* 시트의 주요 버튼은 내용이 길어도 늘 화면 안에 */
+.sheet>.btn.brand:last-child,.sheet>.donebtn:last-child{position:sticky;bottom:0;z-index:3;box-shadow:0 16px 0 16px var(--card)}.sheet>.donebtn:last-child{background:var(--card)}
+#ovc .rp-chips{flex-wrap:nowrap;gap:6px}#ovc .rp-chip{flex:1;padding:0 4px;text-align:center;justify-content:center}
+/* 펼쳐진다는 표시 */
+.road .chev{position:absolute;right:20px;top:15px;width:18px;height:18px;color:var(--muted);transition:transform .2s}.road .open .chev{transform:rotate(180deg)}.road.detail .stop .rh{padding-right:28px}
+/* 펼친 일정의 단추: ⋮ 는 늘 오른쪽 끝, 누가 넣었는지는 아랫줄 */
+.road .cbar{gap:0 14px}.road .cbar .by{order:9;flex-basis:100%;padding-bottom:6px}.road .cbar .cbtn.gray{justify-content:flex-end;margin-left:auto}
+@container (max-width:350px){.road .cbar{gap:0 10px}.road .cbtn{font-size:13px;letter-spacing:-.03em}}
+.road .land .hill:first-child{margin-top:0;border-top:16px solid var(--sky);box-sizing:content-box}
+.road .line .ib{width:44px;justify-items:end;color:var(--muted)}.road .line .ib svg{width:18px;height:18px}
+@media(max-width:640px){#history,#go{padding-left:20px;padding-right:20px}}
+/* 첫 화면·둘러보기도 같은 풍경으로 */
+.cvhead.road{min-height:264px;padding:calc(env(safe-area-inset-top) + 22px) 20px 0;margin-bottom:0;background:var(--sky0);border-radius:0;text-align:left;color:var(--ink)}
+.cvhead.road .art{bottom:-118px}.cvhead.road :is(.grad,.grain,.login-features,.login-headline,.sub){display:none}
+.cvhead.road .in{padding:0}.cvhead.road .brandmark{margin:0 0 10px}.cvhead.road .brandmark img{width:44px;height:44px}
+.cvhead.road .wordmark{display:block;font:800 34px/1.2 var(--font-body);letter-spacing:-.05em;color:var(--ink);text-shadow:none}.cvhead.road .tagline{margin:4px 0 0;font:500 14px/1.5 var(--font-body);color:var(--ink);text-shadow:none;opacity:1}
+.intro-cover,.intro-book-cover{background-image:url(scenes/sea-summer.svg)!important;background-size:cover!important;background-position:50% 42%!important;color:#2a1b16!important}.intro-cover::before,.intro-book-cover::before,.intro-book-cover::after{display:none}
+:is(.intro-cover,.intro-book-cover) *{color:#2a1b16!important;text-shadow:none!important}
+@media(min-width:900px){#login.active .cvhead.road{padding:56px 48px;align-items:flex-start}.cvhead.road .art{inset:0;width:100%;height:100%;bottom:0;object-fit:cover;object-position:left bottom}}
+@media(max-width:640px){.cvhead.road+.loginbody{padding-top:20px}}
+.intro-cover,.intro-book-cover{background-position:50% 32%!important}
+/* 지도를 못 불러온 자리에서는 가운데 안내에 장소 이름이 있으므로 이름표를 겹치지 않습니다 */
+.map:has(.tile) .lbl{display:none}
+
+/* ── 관리 메뉴 「여행만 앞으로」 (2026-12-22 Leo 확정) — 내 계정·여행 관리 ── */
+.acct{--soft:#fff6ec;--seg:#efeae0;--segon:#fff;container-type:inline-size;text-align:left}html.dark .acct{--soft:#35271f;--seg:#1b1411;--segon:#4f3d33}
+.acct button{font-family:inherit;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.ac-me{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ac-av{width:56px;height:56px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:22px;font-weight:800;flex:none;background-size:cover;background-position:center}
+.ac-who{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}.ac-who b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:24px}.ac-who span{display:flex;align-items:center;gap:4px;font-size:14px;line-height:20px;color:var(--muted)}.ac-who .ok{color:#2f6b38}html.dark .ac-who .ok{color:#c9efd6}.ac-who .no{color:var(--ink);font-weight:800}.ac-who svg{width:16px;height:16px}
+.acct .ac-pill{min-height:52px;border-radius:99px;border:1.5px solid var(--line-2);font-size:17px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.acct .ac-pill.s{min-height:44px;font-size:14px;padding:0 14px}.acct .ac-pill.out{width:100%;margin-top:14px}.ac-pill svg{width:18px;height:18px}
+.acct section{border-top:1px solid var(--line);margin-top:10px;padding-top:14px}.acct h4{font-size:14px;font-weight:800;line-height:20px;color:var(--muted);margin:0 0 2px}.acct h4 i{font-style:normal;font-weight:500;margin-left:4px}
+.acct .ac-panel{background:var(--soft);border:0;border-radius:16px;margin:18px 0 6px;padding:14px 14px 6px}.acct .ac-panel:first-child{margin-top:0;padding-top:6px}.acct .ac-panel+section{border-top:0}.acct .ac-panel:first-child+section{padding-top:0}
+.acct .ac-stop{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 0}.ac-mk{width:36px;height:36px;border-radius:50%;border:3px solid var(--road);background:var(--card);display:grid;place-items:center;flex:none}.ac-mk svg{width:18px;height:18px}
+.ac-tx{flex:1;min-width:0}.ac-tx b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:24px}.ac-tx em{display:block;font-style:normal;font-size:14px;font-weight:500;line-height:20px;color:var(--muted)}.acct .ac-ch{flex:none;margin-right:-5px;width:18px;height:18px;color:var(--muted)}
+.acct .ac-row{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;font-size:17px;font-weight:500;letter-spacing:-.02em}.ac-row>span{flex:1;min-width:0}.ac-row em{font-style:normal;font-size:14px;color:var(--muted);letter-spacing:-.01em;text-align:right}
+.ac-seg{flex:none;display:flex;position:relative;isolation:isolate;padding:0 3px}.ac-seg:before{content:"";position:absolute;inset:4px 0;border-radius:99px;background:var(--seg);z-index:-2}
+.acct .ac-seg button{position:relative;min-height:44px;min-width:54px;padding:0 6px;text-align:center;font-size:14px;font-weight:500;color:var(--muted)}.acct .ac-seg .on{color:var(--ink);font-weight:800}.ac-seg .on:before{content:"";position:absolute;inset:7px 0;border-radius:99px;background:var(--segon);z-index:-1}
+.ac-end{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px;font-size:14px}.acct .ac-end button{min-height:44px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-2);white-space:nowrap}.acct .ac-end .q{color:var(--muted)}.acct .ac-end .del{margin-left:auto;color:#b23b3b}html.dark .acct .ac-end .del{color:#ffb0a6}.ac-end span{margin-left:auto;color:var(--muted);line-height:44px}
+@container(max-width:290px){.ac-me:not(:has(.wide)) .s{margin-left:68px}.acct .ac-seg button{min-width:47px;padding:0 3px}.ac-end{gap:0 12px}}
+@container(min-width:291px){.ac-me .wide{margin-left:68px}}
+
+/* ── 지도 위 [길찾기] ── */
+.map{height:120px;isolation:isolate}.map .lbl{z-index:3;left:8px;bottom:8px;max-width:calc(100% - 100px);font-size:14px;color:#2a1b16;min-height:32px}.map .lbl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.map .lbl svg{flex:none}
+.map .go{position:absolute;z-index:3;right:8px;bottom:8px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:#2a1b16;color:#fff;font:800 14px/1 var(--font-body);cursor:pointer}html.dark .map .go{background:#f7ece2;color:#1b1411}
+.map:has(.tile)>div:first-child{display:grid!important;grid-template-columns:auto 1fr;align-content:start;align-items:center;justify-items:start;gap:0 10px!important;padding:12px}.map:has(.tile) .tile{grid-row:span 2}
+.map:not(:has(.tile)) .go,html.dark .map:not(:has(.tile)) .go{background:#2a1b16;color:#fff} /* 카카오 지도는 어두운 화면에서도 밝아서 버튼은 늘 짙게 */
+
+/* ── 풍경 그림 표지: 글자 자리만 갈색으로 눌러 읽히게(남색 그늘 대신) ── */
+.road .photo{background-position:center 66%}
+.album{background-position:center 58%}.album .grad{background:linear-gradient(180deg,rgba(42,27,22,.3) 0%,rgba(42,27,22,.12) 30%,rgba(42,27,22,.7) 62%,rgba(42,27,22,.9) 100%)}
+.pg.cover{background:#2a1b16}.pg.cover .pgrad{background:linear-gradient(180deg,rgba(42,27,22,0) 0%,rgba(42,27,22,0) 62%,rgba(42,27,22,.75) 88%,#2a1b16 100%)}
+.bp-shade{background:linear-gradient(180deg,rgba(42,27,22,0) 0%,rgba(42,27,22,.1) 48%,rgba(42,27,22,.82) 74%,rgba(42,27,22,.94) 100%)}
+
+/* ── 독립 검수 반영 (2026-12-22) ── */
+/* 긴 일정을 내려 보는 중에도 뒤로 가기·여행 메뉴가 늘 보이게 */
+.road.detail>.dn{position:sticky;top:0;z-index:6;background:var(--sky0)}.road .days.stick{top:48px}
+.road .unfold .gapline{padding-left:0;padding-right:0}
+@container (min-width:760px){.road.detail{grid-template-rows:auto auto auto 1fr}.road.detail>.dn{position:relative;grid-column:1;border-radius:24px 24px 0 0}.road.detail .sky{border-radius:0}.road .days.stick{top:0}.road.detail .list{grid-row:1/span 4}}
+/* 화면 폭 단위 cqw 를 모르는 오래된 휴대폰(iOS 15 이하 등) */
+@supports not (width:1cqw){
+  :root{--rail:max(35px,8.974vw);--railw:max(10px,2.564vw)}
+  .road .post{min-height:max(516px,132.3vw);padding-bottom:max(313px,80.3vw)}
+  .road .big{font-size:clamp(34px,calc((100vw - 40px)/var(--em)),50px)}
+  .road .dday{left:max(292px,74.872vw);bottom:max(258px,66.154vw)}
+  .road .hill{height:calc(max(64px,16.41vw) + 8px)}
+}

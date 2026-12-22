@@ -19,7 +19,7 @@ function introExampleRow(icon, time, title, detail = '') {
 function introTripVisual(dates) {
   return `<div class="intro-card">
     <div class="intro-cover" style="background-image:${brandCover()}"><span>함께 떠나는 제주</span><strong>우리의 제주 여행</strong><small>${dates.year} · ${dates.range} · 1박 2일</small></div>
-    <div class="intro-day">DAY 1 <span>${dates.start}</span></div>
+    <div class="intro-day">첫째 날 <span>${dates.start}</span></div>
     ${introExampleRow('i-plane', '09:30', '제주행 항공편')}
     ${introExampleRow('i-bed', '15:00', '숙소 체크인')}
     ${introExampleRow('i-pin', '17:30', '바닷길 산책')}
@@ -56,7 +56,7 @@ function introBookingVisual(dates) {
 }
 function introMemoryVisual() {
   return `<div class="intro-card intro-memory-card">
-    <div class="intro-book-cover" style="background-image:${brandCover()}"><span>OUR TRAVEL NOTES</span><strong>우리의 제주 여행</strong><small>1박 2일의 순간들</small></div>
+    <div class="intro-book-cover" style="background-image:${brandCover()}"><span>우리의 여행 노트</span><strong>우리의 제주 여행</strong><small>1박 2일의 순간들</small></div>
     <div class="intro-memory-caption"><span>${svg('i-camera')} 함께 남긴 사진</span><span>${svg('i-pin')} 다녀온 장소</span></div>
     <div class="intro-memory-note">“같이 걸어서 더 좋았던 길.”<small>사진과 기록을 한 권의 여행책으로</small></div>
   </div>`;
@@ -65,7 +65,7 @@ function introMemoryVisual() {
 function introRecommendVisual() {
   return `<div class="intro-card intro-rec-card">
     <div class="intro-card-title">${svg('i-camera')} 추억 → 지난 여행 <span>일정 줄의 ⋯ 메뉴</span></div>
-    <div class="intro-row"><span class="intro-row-icon">${svg('i-pin')}</span><div><small>11:00 · DAY 1</small><strong>속초 해변</strong></div><span class="intro-more">${svg('i-more')}</span></div>
+    <div class="intro-row"><span class="intro-row-icon">${svg('i-pin')}</span><div><small>11:00, 첫째 날</small><strong>속초 해변</strong></div><span class="intro-more">${svg('i-more')}</span></div>
     <div class="intro-mock-btn">${svg('i-compass')} 이 곳을 다른 회원에게 추천</div>
     <div class="intro-message"><small>왜 추천하나요?</small><p>오후 늦게 가면 사람이 적고 노을이 예뻐요. 주차는 입구 쪽이 편했어요.</p></div>
     <div class="intro-note-band">${svg('i-lock')} 이름·연락처는 올라가지 않아요 · 사진은 얼굴 없는 것만 2장 · 운영자 확인 뒤 공개</div>

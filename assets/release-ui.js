@@ -1,16 +1,26 @@
 /* Release UI integration. No production data or credentials are stored here. */
 'use strict';
 const releaseState = {pending:0, failed:new Map(), lastFocus:null, aiConsent:false};
+/* 2026-12-22: 평소에는 보이지 않다가, 저장 중·저장됨·끊김·실패일 때만 메뉴바 바로 위에 한 줄로 나옵니다 */
+const SYNC_ICON={saving:'<i class="ring" aria-hidden="true"></i>',saved:svg('i-check'),offline:svg('i-off')};
 window.setSyncStatus = function(state, message) {
   const box=$('syncStatus'); if(!box)return;
-  box.hidden=document.querySelector('.phone').dataset.screen==='login';
+  box.hidden=state==='ready'||document.querySelector('.phone').dataset.screen==='login';
   box.dataset.state=state;
-  box.innerHTML='<span class="sync-dot" aria-hidden="true"></span><span>'+esc(message)+'</span>'+
+  box.innerHTML=state==='ready'?'':(SYNC_ICON[state]||'')+'<span>'+esc(message)+'</span>'+
     (state==='error'?'<button onclick="reviewUnsaved()">저장하지 못한 내용 보기</button>':'');
 };
+let syncSavedTimer=null;
 function refreshConnection(){
   if(releaseState.failed.size){setSyncStatus('error','저장하지 못한 변경이 있어요');return;}
-  setSyncStatus(navigator.onLine?'ready':'offline',navigator.onLine?'변경 내용이 함께 공유돼요':'연결이 끊겼어요 · 저장하려면 인터넷이 필요해요');
+  if(!navigator.onLine){setSyncStatus('offline','연결이 끊겼어요. 저장하려면 인터넷이 필요해요');return;}
+  /* 2026-12-21: 저장이 막 끝났으면 점이 한 번 '톡' 커지며 '저장됐어요', 2초 뒤 원래 문구로 */
+  const box=$('syncStatus');
+  if(box&&box.dataset.state==='saving'){
+    setSyncStatus('saved','저장됐어요');clearTimeout(syncSavedTimer);
+    syncSavedTimer=setTimeout(()=>{const b=$('syncStatus');if(b&&b.dataset.state==='saved')setSyncStatus('ready','변경 내용이 함께 공유돼요');},2000);
+    return;}
+  setSyncStatus('ready','변경 내용이 함께 공유돼요');
 }
 window.addEventListener('online',refreshConnection);window.addEventListener('offline',refreshConnection);
 window.addEventListener('beforeunload',e=>{if(releaseState.pending||releaseState.failed.size){e.preventDefault();e.returnValue='';}});
@@ -65,14 +75,14 @@ let accessFrame=false;new MutationObserver(()=>{if(accessFrame)return;accessFram
 enhanceAccessibility();
 
 renderToday=function(){
-  if(!TRIPS_READY&&!TRIPS.length){$('today').innerHTML=loadingCard();return;}
+  if(!TRIPS_READY&&!TRIPS.length){$('today').innerHTML=loadingCard('','home');return;}
   const active=sortTrips(TRIPS.filter(t=>t.status!=='done'&&ddayOf(t)!=='종료'));
   if(!active.length){renderEmptyHome();return;}
   const t=active[0];curTrip=t.id;const next=nextItem(t), summary=tripSummary(t);
   const count=(t.days||[]).reduce((n,d)=>n+(d.items||[]).length,0);
   /* 2026-10-26 레드팀: 여행 중에도 "어디로 떠날까요?"라고 묻고, 오늘 일정이 다 지나면 "비어 있는 여행"이라고 하던 문구 수정 */
   const onTrip=summary.state==='now', dayNo=onTrip?Math.max(1,Math.round((new Date(new Date().toDateString())-dObj(t.start))/86400000)+1):0, lastDay=onTrip&&dayNo>=(t.days||[]).length;
-  $('today').innerHTML=`<header class="page-lead"><span class="section-label">${onTrip?'ON THE ROAD':'OUR NEXT JOURNEY'}</span><h2>${onTrip?'오늘은 어디로 갈까요?':'우리, 어디로 떠날까요?'}</h2><p>${esc(ME.name)}님, ${onTrip?`여행 ${dayNo}일째예요.${lastDay?' 마지막 날이에요.':''}`:'함께할 여행이 기다리고 있어요.'}</p></header>
+  $('today').innerHTML=`<header class="page-lead"><span class="section-label">${onTrip?'여행 중':'다음 여행'}</span><h2>${onTrip?'오늘은 어디로 갈까요?':'우리, 어디로 떠날까요?'}</h2><p>${esc(ME.name)}님, ${onTrip?`여행 ${dayNo}일째예요.${lastDay?' 마지막 날이에요.':''}`:'함께할 여행이 기다리고 있어요.'}</p></header>
     <section class="journey-feature" aria-label="다가오는 여행"><div class="journey-photo" style="background-image:${coverArt(t,{scenic:true})}"></div><div class="journey-content"><span class="badge">${summary.state==='now'?'지금 여행 중':ddayOf(t)} · ${memberCount(t)}명이 함께</span><h2>${esc(t.title)}</h2><p>${esc(t.place)} &nbsp; ${mdLabel(t.start)}–${mdLabel(t.end)}<br>${t.days.length}일의 여행 · ${count}개의 일정</p><button class="btn" onclick="openTrip('${TravelCore.jsText(t.id)}')">우리 일정 보기 ${svg('i-right','ic')}</button></div></section>
     <div class="home-actions"><button class="action-tile" onclick="openCreateTrip()">${svg('i-plus')}<span><b>새 여행 만들기</b><small>설레는 다음 계획</small></span></button><button class="action-tile" onclick="openShare()">${svg('i-users')}<span><b>함께할 사람 초대</b><small>일정을 함께 채워요</small></span></button><button class="action-tile" onclick="openPlanWizard()">${svg('i-spark')}<span><b>AI로 일정 짜기</b><small>빈 시간에 맞는 추천</small></span></button></div>
     <div class="home-columns"><section><div class="section-heading"><h3>다가오는 일정</h3><span class="muted small">${count}개 중</span></div><div class="next-card">${next?`<span class="next-date">${mdLabel(t.days[next.dayIdx].date)}(${dowOf(t.days[next.dayIdx].date)}) · ${esc(next.item.time)}</span><h4>${esc(next.item.title)}</h4><p>${svg('i-pin')} ${esc(next.item.place||'장소를 추가해 주세요')}</p><button class="btn ghost sm" onclick="openTripDay('${t.id}',${next.dayIdx})">이날의 일정 확인 ${svg('i-right')}</button>`:(count?((onTrip?`<span class="next-date">${lastDay?'여행의 마지막 밤이에요':'오늘 일정은 모두 마쳤어요'}</span><h4>${lastDay?'다녀온 곳을 추억으로 남겨 볼까요?':'내일 일정은 아직 비어 있어요'}</h4><p>${lastDay?'사진을 올리면 여행책이 만들어져요.':'내일 갈 곳을 지금 적어 두면 아침이 편해요.'}</p><button class="btn ghost sm" onclick="openTrip('${t.id}')">${lastDay?'여행 보기':'내일 일정 추가'} ${svg('i-right')}</button>`:`<span class="next-date">일정이 모두 지났어요</span><h4>날짜를 확인해 주세요</h4><p>여행 정보 고치기에서 기간을 바꿀 수 있어요.</p><button class="btn ghost sm" onclick="openTrip('${t.id}')">여행 보기</button>`)):`<span class="next-date">아직 비어 있는 여행</span><h4>첫 일정을 담아볼까요?</h4><p>예약 문자부터 가고 싶은 장소까지 차근차근 모아보세요.</p><button class="btn ghost sm" onclick="openTrip('${t.id}');openAddChoice(0)">첫 일정 추가</button>`)}</div></section>
@@ -81,7 +91,7 @@ renderToday=function(){
   afterRender();
 };
 const originalTrips=renderTrips;
-renderTrips=function(){originalTrips();if(!TRIPS_READY)return;const box=$('trips');box.insertAdjacentHTML('afterbegin','<header class="page-lead"><span class="section-label">MY JOURNEYS</span><h2>함께 만들어갈 여행</h2><p>여행별 일정과 예약을 모아두었어요.</p></header>');const cards=[...box.querySelectorAll('.card.trip')];if(cards.length){const grid=document.createElement('div');grid.className='trip-grid';cards[0].before(grid);cards.forEach(x=>grid.append(x));}box.insertAdjacentHTML('beforeend','<button class="btn ghost" style="margin-top:14px" onclick="joinPrompt()">'+svg('i-key')+' 초대 링크로 참여하기</button>');};
+renderTrips=function(){originalTrips();if(!TRIPS_READY)return;const box=$('trips');box.insertAdjacentHTML('afterbegin','<header class="page-lead"><span class="section-label">우리 여행</span><h2>함께 만들어갈 여행</h2><p>여행별 일정과 예약을 모아두었어요.</p></header>');const cards=[...box.querySelectorAll('.card.trip')];if(cards.length){const grid=document.createElement('div');grid.className='trip-grid';cards[0].before(grid);cards.forEach(x=>grid.append(x));}box.insertAdjacentHTML('beforeend','<button class="btn ghost" style="margin-top:14px" onclick="joinPrompt()">'+svg('i-key')+' 초대 링크로 참여하기</button>');};
 
 async function copyText(text){
   try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return true;}}catch(_){}
