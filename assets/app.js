@@ -1243,8 +1243,10 @@ async function mountMaps(){
     new kakao.maps.Marker({map,position:new kakao.maps.LatLng(p.lat,p.lng)});
   }
 }
-window.onKakaoReady=function(){kakaoReady=true;mountMaps();
+/* 지도가 화면보다 늦게 도착해도 열려 있는 화면의 지도와 이동 거리를 그때 채웁니다 */
+window.onKakaoReady=function(){kakaoReady=true;mountMaps();mountLegs();
   if(typeof mountRouteMap==='function')mountRouteMap();};
+window.onKakaoLate=function(){mountRouteMap();const a=$('mapAddr');if(a&&!kakaoReady)a.textContent=mapDiagText();};
 
 /* ---- 홈 ---- */
 /* 여행 한 건의 요약값 계산 — 홈 카드에서 한눈에 보여줄 정보 */
@@ -4209,7 +4211,7 @@ async function mountRouteMap(){
   const t=trip(tid); if(!t){box.removeAttribute('data-drawn');return;}
   const info=document.getElementById('routeInfo');
   if(!kakaoReady){
-    box.innerHTML=`<div class="rmempty">${svg('i-pin')}<b>지도를 불러오지 못했어요</b>
+    box.innerHTML=`<div class="rmempty">${svg('i-pin')}<b>${window.__kakaoDiag||window.__kakaoLoadFailed?'지도를 불러오지 못했어요':'지도를 불러오는 중이에요'}</b>
       <span>${esc(mapDiagText())}</span></div>`;
     if(info)info.innerHTML='';
     box.removeAttribute('data-drawn');            // 지도가 늦게 준비되면 다시 시도
@@ -6479,7 +6481,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.5.2 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.5.3 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

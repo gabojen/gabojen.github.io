@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 여행가보젠 · Release 12.5.2 · 배포 절차는 README.md 참고. -->
+<!-- 여행가보젠 · Release 12.5.3 · 배포 절차는 README.md 참고. -->
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -17,8 +17,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png?v=12.5.1b">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=12.5.1b">
 <link rel="manifest" href="manifest.webmanifest?v=12.5.1b">
-<script src="assets/release-core.js?v=12.5.2-20261222.1"></script>
-<script src="assets/release-config.js?v=12.5.2-20261222.1"></script>
+<script src="assets/release-core.js?v=12.5.3-20261222.1"></script>
+<script src="assets/release-config.js?v=12.5.3-20261222.1"></script>
 <script>
   /* 화면 테마 — 기본은 '밝게'. 사용자가 직접 고른 경우에만 기억합니다.
      (이전 버전이 자동으로 저장해둔 값은 무시하고 초기화) */
@@ -52,14 +52,15 @@
      · 제목: 고운바탕 — 붓 느낌이 살짝 남은 따뜻한 명조체. '여행 기록장' 인상을 만듭니다.
      · 인터넷이 끊겨도 앱은 그대로 동작합니다 (예전 기본 글꼴로 되돌아갈 뿐)
      ============================================================================ -->
+<!-- media="print" 로 받아 두었다가 도착하면 켭니다. 글꼴 주소가 응답하지 않아도 화면과 로그인을 막지 않습니다 (v12.5.3) -->
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" media="print" onload="this.onload=null;this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" media="print" onload="this.onload=null;this.media='all'">
 
-<link rel="stylesheet" href="assets/legacy.css?v=12.5.2-20261222.1">
-<link rel="stylesheet" href="assets/release.css?v=12.5.2-20261222.1">
-<link rel="stylesheet" href="assets/onboarding.css?v=12.5.2-20261222.1">
-<link rel="stylesheet" href="assets/road.css?v=12.5.2-20261222.1">
+<link rel="stylesheet" href="assets/legacy.css?v=12.5.3-20261222.1">
+<link rel="stylesheet" href="assets/release.css?v=12.5.3-20261222.1">
+<link rel="stylesheet" href="assets/onboarding.css?v=12.5.3-20261222.1">
+<link rel="stylesheet" href="assets/road.css?v=12.5.3-20261222.1">
 </head>
 <body>
 
@@ -210,7 +211,7 @@
   </div>
 </div>
 
-<script src="assets/app.js?v=12.5.2-20261222.1"></script>
+<script src="assets/app.js?v=12.5.3-20261222.1"></script>
 
 <!-- ============================================================================
      카카오맵 연결부
@@ -219,11 +220,10 @@
        (예: http://localhost:5500)
      · 지도가 안 뜨면 앱은 대체 그림 + '카카오맵에서 열기'로 계속 동작합니다.
      ============================================================================ -->
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=cd4d94df9f85458a17070058fdf67527&libraries=services&autoload=false"
-        onerror="window.__kakaoLoadFailed=true"></script>
+<!-- 지도는 따로 받습니다(async). 지도 주소가 늦거나 응답하지 않아도 로그인과 일정은 먼저 됩니다 (v12.5.3) -->
 <script>
   // 가이드 권장 방식: autoload=false 로 불러온 뒤 kakao.maps.load()로 초기화
-  (function(){
+  window.__kakaoBoot=function(){
     if(window.kakao && window.kakao.maps && window.kakao.maps.load){
       kakao.maps.load(function(){
         window.__kakaoDiag = (kakao.maps.services? 'ok' : 'noservices');
@@ -233,9 +233,14 @@
       // 왜 실패했는지 구분해서 저장 (앱에서 안내 문구로 사용)
       window.__kakaoDiag = (location.protocol==='file:') ? 'file' : 'sdk';
       console.warn('[여행가보젠] 카카오맵 SDK 로드 실패:', window.__kakaoDiag);
+      if(window.onKakaoLate) window.onKakaoLate();
     }
-  })();
+  };
+  // 12초가 지나도 답이 없으면 '불러오는 중' 대신 안내를 보여 줍니다. 그 뒤에 도착하면 지도는 정상으로 채워집니다
+  setTimeout(function(){ if(!window.__kakaoDiag){ window.__kakaoDiag='slow'; if(window.onKakaoLate) window.onKakaoLate(); } },12000);
 </script>
+<script async src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=cd4d94df9f85458a17070058fdf67527&libraries=services&autoload=false"
+        onload="window.__kakaoBoot()" onerror="window.__kakaoLoadFailed=true;window.__kakaoBoot()"></script>
 
 <!-- ============================================================================
      Firebase 연결부 (여기만 교체하면 다른 프로젝트에도 붙습니다)
@@ -244,14 +249,14 @@
 <!-- 애니메이션 엔진 anime.js v4.1.4 (MIT).
      integrity 해시를 걸어 두어, CDN 파일이 조금이라도 바뀌면 브라우저가 실행을 거부합니다.
      못 불러와도 앱은 그대로 작동합니다(애니메이션만 생략). -->
-<script src="https://cdn.jsdelivr.net/npm/animejs@4.1.4/lib/anime.umd.min.js"
+<script async src="https://cdn.jsdelivr.net/npm/animejs@4.1.4/lib/anime.umd.min.js"
         integrity="sha384-of9+7+NatETMGM6bD9jQR1JCZsMeu1PCmLrYwP8OFF0BmrhyO8nl6QW9NT1rQhHB"
         crossorigin="anonymous" referrerpolicy="no-referrer"
         onerror="window.__animeFailed=1"></script>
-<script src="assets/onboarding.js?v=12.5.2-20261222.1"></script>
-<script src="assets/release-ui.js?v=12.5.2-20261222.1"></script>
-<script src="assets/road.js?v=12.5.2-20261222.1"></script>
+<script src="assets/onboarding.js?v=12.5.3-20261222.1"></script>
+<script src="assets/release-ui.js?v=12.5.3-20261222.1"></script>
+<script src="assets/road.js?v=12.5.3-20261222.1"></script>
 
-<script type="module" src="assets/firebase.js?v=12.5.2-20261222.1" onerror="window.showBootError()"></script>
+<script type="module" src="assets/firebase.js?v=12.5.3-20261222.1" onerror="window.showBootError()"></script>
 </body>
 </html>

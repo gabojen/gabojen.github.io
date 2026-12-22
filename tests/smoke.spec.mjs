@@ -472,3 +472,25 @@ test('PC: 풍경이 왼쪽 칸을 위아래로 채우고, 넘침이 없고, 여�
   expect(await page.locator('#detail .art.wide').isVisible(), '휴대폰에는 PC 그림이 없음').toBe(false);
   expect(errors).toEqual([]);
 });
+test('바깥 주소(글꼴·지도·움직임)가 응답하지 않아도 로그인과 일정이 되고, 늦게 온 지도는 그때 채워진다 (v12.5.3)', async ({ page }) => {
+  await page.route(/^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|dapi\.kakao\.com)\//, () => {});   // 끝까지 답하지 않음
+  const errors = []; page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('/index.html?test=1', { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.FB && typeof window.FB.saveTrip === 'function', null, { timeout: 20000 });
+  await expect(page.locator('#login.active')).toBeVisible();
+  await expect(page.locator('#splash')).toBeHidden({ timeout: 15000 });
+  const t = TRIP('t1', '강릉', '2099-01-09', '2099-01-10', [{ ...ITEM('a', 'plan', '11:30', '점심', '주문진'), map: true }, { ...ITEM('b', 'plan', '14:00', '산책', '오죽헌'), map: true }]);
+  await page.evaluate(t => {
+    ME = { uid: 'u1', name: '연세아빠', email: 't@t', photo: '', verified: true }; TRIPS = [t]; TRIPS_READY = true;
+    FB.watchPhotos = () => {}; document.getElementById('nav').classList.remove('hidden'); openTrip('t1'); selDay(0);
+  }, t); await wait(page, 500);
+  const before = await page.evaluate(() => ({ ready: kakaoReady, text: mapDiagText(), maps: document.querySelectorAll('#detail .map').length, done: document.querySelectorAll('#detail .map[data-done]').length }));
+  expect(before).toEqual({ ready: false, text: '지도를 불러오고 있어요. 잠시만 기다려 주세요.', maps: 2, done: 0 });
+  await page.evaluate(() => {
+    geocode = async p => ({ name: p, lat: p === '주문진' ? 37.89 : 37.78, lng: 128.85 });
+    window.kakao = { maps: { services: {}, load: f => f(), LatLng: function () {}, Marker: function () {}, Map: function () {} } }; window.__kakaoBoot();
+  }); await wait(page, 500);
+  const after = await page.evaluate(() => ({ ready: kakaoReady, diag: window.__kakaoDiag, done: document.querySelectorAll('#detail .map[data-done]').length, leg: (document.querySelector('#detail .leg[data-done]') || {}).textContent || '' }));
+  expect(after.ready).toBe(true); expect(after.diag).toBe('ok'); expect(after.done).toBe(2); expect(after.leg).toContain('까지 약');
+  expect(errors).toEqual([]);
+});

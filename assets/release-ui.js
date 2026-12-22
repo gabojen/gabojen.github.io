@@ -130,7 +130,7 @@ for(const name of ['saveProfile','saveCreateTrip','saveAddItem','saveEditItem','
 }
 aiErrCard=function(e,title,retryFn){const cancelled=e?.code==='travel/cancelled',quota=e?.code==='travel/quota';if(quota)return '<div class="card"><h4>AI 사용 횟수를 모두 썼어요</h4><p class="muted small">'+esc(e.message)+'</p></div>';return '<div class="card"><h4>'+esc(cancelled?'요청을 취소했어요':title||'추천을 불러오지 못했어요')+'</h4><p class="muted small">'+esc(cancelled?'다시 필요할 때 시작해 주세요.':'잠시 후 다시 시도해 주세요. 일정을 직접 추가할 수도 있어요.')+'</p><button class="btn ghost sm" onclick="'+esc(retryFn)+'">다시 시도</button></div>';};
 aiFailReason=function(message,title){const text=String(message||'');if(/AI \d+회를 모두 썼어요|여행을 연 뒤 AI/.test(text))return {t:'AI 사용 횟수를 모두 썼어요',d:text};if(/취소/.test(text))return {t:'요청을 취소했어요',d:'필요할 때 다시 시작해 주세요.'};if(/quota|429|rate|exhaust/i.test(text))return {t:'AI 요청이 잠시 많아요',d:'잠시 후 다시 시도하거나 일정을 직접 입력해 주세요.'};if(/network|fetch|offline/i.test(text))return {t:'인터넷 연결을 확인해 주세요',d:'연결한 뒤 다시 시도할 수 있어요.'};return {t:title||'AI가 내용을 정리하지 못했어요',d:'잠시 후 다시 시도해 주세요. 계속되면 문의 · 신고로 알려 주세요.'};};
-mapDiagText=function(){return '지도를 불러오지 못했어요. 카카오맵에서 장소를 확인해 주세요.';};
+mapDiagText=function(){return window.__kakaoDiag||window.__kakaoLoadFailed?'지도를 불러오지 못했어요. 카카오맵에서 장소를 확인해 주세요.':'지도를 불러오고 있어요. 잠시만 기다려 주세요.';};
 function supportLink(){
   const email=String(GABOJEN_RELEASE.supportEmail||'').trim();
   return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)?'mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('[여행가보젠] 문의'):'';
