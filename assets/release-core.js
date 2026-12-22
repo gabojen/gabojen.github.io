@@ -400,6 +400,23 @@
     if(q.length<2||q.length>40||isOwnPlace(q)||NOT_PLACE.test(w.join('')))return '';
     return q;
   }
+  /* "부산 해운대"·"협재"처럼 바닷가로 알려진 이름은 구청·마을 한가운데가 아니라 그 해수욕장입니다 (v12.9.1).
+     시·군·읍 이름("속초"·"주문진")은 그 고장 전체를 뜻하므로 그대로 둡니다. 다른 지역의 같은 이름은 여행 지역 것만 고릅니다 */
+  const tripWords=region=>String(region||'').split(/[\s,·/]+/).map(alias).filter(x=>x.length>=2);
+  const inRegion=(addr,region)=>tripWords(region).some(x=>alias(addr).includes(x));
+  const AREA=/(?:구|면|동|리)$/;
+  function beachOf(q,list,addrHit,opt){
+    const o=opt||{}, last=alias(String(q||'').trim().split(/\s+/).pop());
+    if(o.picked||last.length<2||/\d/.test(q)||(addrHit&&!AREA.test(addrHit.addr||'')))return null;
+    const c=(list||[]).filter(r=>alias(r.name)===last+'해변'), area=addrHit?alias(String(addrHit.addr).split(' ').slice(0,2).join('')):'';
+    return c.find(r=>inRegion(r.addr,o.region))||(area&&!o.title&&c.find(r=>alias(r.addr).includes(area)))||null;
+  }
+  /* 첫 검색에 해수욕장이 안 나올 때 한 번 더 찾아볼 말. 구·면·동·리로 읽힌 이름에만 */
+  function beachQuery(q,list,addrHit,opt){
+    const last=String(q||'').trim().split(/\s+/).pop();
+    if(!addrHit||(opt||{}).picked||/\d/.test(q)||!AREA.test(addrHit.addr||'')||/(?:구|읍|면|동|해변|해수욕장)$/.test(last)||(list||[]).some(r=>alias(r.name)===alias(last)+'해변'))return '';
+    return q+' 해수욕장';
+  }
   /* list: [{name,addr,lat,lng}] 검색 순서대로 · addrHit: 주소 검색 결과 또는 null · opt.region: 여행 지역 · opt.picked: 목록에서 직접 고른 이름 */
   function matchPlace(q,list,addrHit,opt){
     const o=opt||{}, n=alias(q); if(!n)return null;
@@ -423,6 +440,7 @@
       return {r,exact:false};
     }).filter(Boolean);
     const full=ok.filter(x=>x.exact&&!x.part), top=Math.max(0,...ok.map(x=>x.part||0));
+    if(!full.some(x=>!tripWords(o.region).length||inRegion(x.r.addr,o.region))){const b=beachOf(q,list,addrHit,o); if(b)return b;}
     const exact=full.length?full:ok.filter(x=>x.part&&x.part===top), pool=(exact.length?exact:ok).map(x=>x.r);
     const tail=/주차장|정류장|충전소|주유소|교차로|삼거리|사거리|출구|화장실/;
     if(o.title){                                                   /* 제목은 장소가 아닐 수 있어 여행 지역 밖이면 이름이 길고 똑같을 때만 */
@@ -441,5 +459,5 @@
     }
     return addrHit||null;
   }
-  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, beachQuery, inRegion, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
 });

@@ -1239,12 +1239,15 @@ function placeLookup(q,opt){return new Promise(res=>{
   const S=kakao.maps.services; let failed=false;
   const run=(fn,cb)=>{try{fn((d,s)=>{if(s===S.Status.ERROR)failed=true;cb(s===S.Status.OK&&d?d:[]);});}catch(e){failed=true;cb([]);}};
   run(cb=>new S.Geocoder().addressSearch(q,cb),a=>{
-    const hit=a[0]?{name:q,addr:a[0].address_name,lat:+a[0].y,lng:+a[0].x}:null;
-    run(cb=>new S.Places().keywordSearch(q,cb),k=>{
+    const g=a.find(x=>TravelCore.inRegion(x.address_name,(opt||{}).region))||a[0];   /* '남포동'은 밀양에도 있습니다 — 여행 지역 것을 먼저 */
+    const hit=g?{name:q,addr:g.address_name,lat:+g.y,lng:+g.x}:null;
+    const near=x=>({name:x.place_name,addr:[x.address_name,x.road_address_name].filter(Boolean).join(' ')});
+    const more=(k,next)=>{const b=TravelCore.beachQuery(q,k.map(near),hit,opt);if(b)run(cb=>new S.Places().keywordSearch(b,cb),e=>next(k.concat(e.filter(x=>/(해수욕장|해변)$/.test(x.place_name)))));else next(k);};
+    run(cb=>new S.Places().keywordSearch(q,cb),first=>more(first,k=>{
       const list=k.map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name||'',cat:(x.category_name||'').split('>').pop().trim(),lat:+x.y,lng:+x.x,all:[x.address_name,x.road_address_name].filter(Boolean).join(' ')}));
       const m=TravelCore.matchPlace(q,list.map((x,n)=>({n,name:x.name,addr:x.all,lat:x.lat,lng:x.lng})),hit,opt);
-      res({match:m&&m.n!==undefined?list[m.n]:m,list,failed});
-    });
+      res({match:m&&m.n!==undefined?list[m.n]:m,list:list.slice(0,first.length||list.length),failed});
+    }));
   });});}
 const placeSig=(place,note)=>[note.addr,note.picked?1:0,(trip(curTrip)||{}).place||''].join('|');
 async function geocode(place){
@@ -1503,7 +1506,7 @@ function itemExtra(i){
   const ride=TravelCore.rideOf(i);
   const cc=(i.comments&&i.comments.length)||0;
   return `<div class="xd" onclick="event.stopPropagation()">
-      ${ride?rideBoard(ride,i):i.map?mapThumb(i.place,i._id):!wantsPlace(i)?'':placeOf(i)?mapThumb(placeOf(i),i._id):titleGeo[titleKey(i)]===''?`<div class="nomap">${noMapRow(i._id)}</div>`:''}
+      ${ride?rideBoard(ride,i):i.map&&(i.place||'').trim()?mapThumb(i.place,i._id):!wantsPlace(i)?'':placeOf(i)?mapThumb(placeOf(i),i._id):titleGeo[titleKey(i)]===''?`<div class="nomap">${noMapRow(i._id)}</div>`:''}
       ${i.tour?tourBody(i.tour):''}
       ${voucherButton(i)}
       ${i.qr?`<button class="btn ghost sm" style="margin-top:10px" onclick="openQR('${TravelCore.jsText(i.title)}')">${svg('i-ticket','ic')} 이용권 확인</button>`:''}
@@ -6682,7 +6685,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.9.0 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.9.1 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

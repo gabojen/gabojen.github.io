@@ -518,6 +518,21 @@ const FAKE_KAKAO = () => {
     Geocoder: function () { this.addressSearch = (q, cb) => { const ok = /로 \d+$/.test(q); cb(ok ? [{ address_name: q, y: 35.17, x: 129.17 }] : [], ok ? S.OK : S.ZERO_RESULT); }; } } } };
   kakaoReady = true;
 };
+test('장소: 해운대는 구청이 아니라 해수욕장, 첫 검색에 없으면 한 번 더 찾고, 같은 동네 이름은 여행 지역 것 (v12.9.1)', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '부산 여행', '2099-01-09', '2099-01-10', [ITEM('a', 'plan', '18:00', '부산 해운대')], { place: '부산 해운대' })] });
+  await page.evaluate(FAKE_KAKAO);
+  const r = await page.evaluate(async () => {
+    const S = kakao.maps.services, A = { '부산 해운대': ['부산 해운대구'], '부산 송정': ['부산 강서구 송정동'], '남포동': ['경남 밀양시 남포동', '부산 중구 남포동'] }, K = { '부산 해운대': [['해운대해수욕장', '부산 해운대구 우동']], '부산 송정': [['망산도', '부산 강서구 송정동']], '부산 송정 해수욕장': [['송정해수욕장', '부산 해운대구 송정동'], ['송정해수욕장 주차장', '부산 해운대구 송정동']] };
+    const asked = [];
+    S.Geocoder = function () { this.addressSearch = (q, cb) => cb((A[q] || []).map(n => ({ address_name: n, y: 35.1, x: 129.1 })), A[q] ? 'OK' : 'ZERO'); };
+    S.Places = function () { this.keywordSearch = (q, cb) => { asked.push(q); cb((K[q] || []).map(x => ({ place_name: x[0], address_name: x[1], road_address_name: '', category_name: '여행 > 해수욕장', y: 35.158, x: 129.16 })), K[q] ? 'OK' : 'ZERO'); }; };
+    const out = {}; for (const q of ['부산 해운대', '부산 송정', '남포동']) { const x = await placeLookup(q, { region: '부산' }); out[q] = x.match.name + '/' + x.match.addr; if (q === '부산 송정') out.list = x.list.map(y => y.name).join(); }
+    out.asked = asked.join(); openTrip('t1'); selDay(0); await new Promise(r => setTimeout(r, 900)); out.go = (geoCache['부산 해운대'] || geoCache['해운대해수욕장'] || {}).name; return out;
+  });
+  expect(r['부산 해운대']).toBe('해운대해수욕장/부산 해운대구 우동'); expect(r['부산 송정']).toBe('송정해수욕장/부산 해운대구 송정동'); expect(r['남포동']).toBe('남포동/부산 중구 남포동');
+  expect(r.list, '덧붙인 검색은 고를 때만 쓰고 후보 목록은 그대로').toBe('망산도'); expect(r.asked).toBe('부산 해운대,부산 송정,부산 송정 해수욕장,남포동'); expect(r.go).toBe('해운대해수욕장');
+  expect(errors).toEqual([]);
+});
 test('장소: 제목만 적어도 지도가 나오고, 우리만 아는 곳은 틀린 지도 대신 주소를 적게 한다 (v12.6.0)', async ({ page }) => {
   const t = TRIP('t1', '부산 여행', '2099-01-09', '2099-01-10', [ITEM('a', 'stay', '10:00', '조선호텔 그랜드조선 부산'), ITEM('b', 'plan', '13:00', '점심'), { ...ITEM('c', 'plan', '15:00', '할머니댁 들르기', '할머니댁'), map: true }, ITEM('d', 'plan', '18:00', '해동용궁사')], { place: '부산 해운대' });
   const errors = await boot(page, { trips: [t] });
