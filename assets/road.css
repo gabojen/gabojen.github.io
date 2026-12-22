@@ -1,9 +1,9 @@
 /* 「길」 디자인 (2026-12-22, v12.5.0) — 가장 마지막에 불러옵니다.
-   글자 50·22·17·14, 굵기 500·800, 벽돌색 길. 풍경 그림의 맞춤 값은 .project/redesign-20261222/scenes/scenes.json 과 같습니다. */
-:root{--ink:#2a1b16;--ink-2:#4a3730;--muted:#6d5a53;--paper:#fff;--card:#fff;--line:#ecdfd2;--line-2:#d3bfae;--brand:#b5411f;--brand-ink:#a63a1a;--brand-bg:#fbeadd;--teal:#7a3b22;
-  --road:#b5411f;--navbg:#fff6ec;--syncoff:#f6dfc0;--rail:max(35px,8.974cqw);--railw:max(10px,2.564cqw)}
-html.dark{--ink:#f7ece2;--ink-2:#e0d0c5;--muted:#c4b2a7;--paper:#1b1411;--card:#271d18;--line:#43342c;--line-2:#6a5247;--brand:#e8794f;--brand-ink:#f0946f;--brand-bg:#432a1f;--teal:#f0b498;
-  --road:#e8794f;--navbg:#271d18;--syncoff:#4a3420}
+   글자 50·22·17·14, 굵기 500·800, 감빛 주황 길. 풍경 그림의 맞춤 값은 .project/redesign-20261222/scenes/scenes.json 과 같습니다. */
+:root{--ink:#2a1b16;--ink-2:#4a3730;--muted:#6d5a53;--paper:#fff;--card:#fff;--line:#ecdfd2;--line-2:#d3bfae;--brand:#c2540f;--brand-ink:#9a4608;--brand-bg:#fbeadd;--teal:#7a4518;
+  --road:#c2540f;--navbg:#fff6ec;--syncoff:#f6dfc0;--rail:max(35px,8.974cqw);--railw:max(10px,2.564cqw)}
+html.dark{--ink:#f7ece2;--ink-2:#e0d0c5;--muted:#c4b2a7;--paper:#1b1411;--card:#271d18;--line:#43342c;--line-2:#6a5247;--brand:#f29a4a;--brand-ink:#f5ab66;--brand-bg:#432a1f;--teal:#f5c08e;
+  --road:#f29a4a;--navbg:#271d18;--syncoff:#4a3420}
 body{background:#ece5dc}html.dark body{background:#120c0a}
 #today,#detail{padding:0;container-type:inline-size}
 .phone.bare .topbar{display:none}
@@ -164,7 +164,7 @@ html.dark :is(.input,select.input){background:var(--card);color:var(--ink);borde
 /* 어두운 화면에서 묻히던 글자 (대비 4.5 이상으로) */
 #ovc .muted{opacity:1!important}
 html.dark .vbadge{color:#c9efd6!important}
-html.dark #ovc .btn.ghost[style*="B23B3B"]{color:#ff9d8f!important}
+html.dark #ovc .btn.ghost[style*="B3202E"]{color:#ff8f96!important}
 html.dark :is(.tagme,.rp-d.on,.rp-d.a,.rp-d.b){color:#1b1411}
 html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-child{color:#9cc4f0}
 .input::placeholder{color:var(--muted)}html.dark .input{color-scheme:dark}
@@ -207,7 +207,7 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 .acct .ac-row{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;font-size:17px;font-weight:500;letter-spacing:-.02em}.ac-row>span{flex:1;min-width:0}.ac-row em{font-style:normal;font-size:14px;color:var(--muted);letter-spacing:-.01em;text-align:right}
 .ac-seg{flex:none;display:flex;position:relative;isolation:isolate;padding:0 3px}.ac-seg:before{content:"";position:absolute;inset:4px 0;border-radius:99px;background:var(--seg);z-index:-2}
 .acct .ac-seg button{position:relative;min-height:44px;min-width:54px;padding:0 6px;text-align:center;font-size:14px;font-weight:500;color:var(--muted)}.acct .ac-seg .on{color:var(--ink);font-weight:800}.ac-seg .on:before{content:"";position:absolute;inset:7px 0;border-radius:99px;background:var(--segon);z-index:-1}
-.ac-end{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px;font-size:14px}.acct .ac-end button{min-height:44px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-2);white-space:nowrap}.acct .ac-end .q{color:var(--muted)}.acct .ac-end .del{margin-left:auto;color:#b23b3b}html.dark .acct .ac-end .del{color:#ffb0a6}.ac-end span{margin-left:auto;color:var(--muted);line-height:44px}
+.ac-end{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px;font-size:14px}.acct .ac-end button{min-height:44px;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-2);white-space:nowrap}.acct .ac-end .q{color:var(--muted)}.acct .ac-end .del{margin-left:auto;color:#b3202e}html.dark .acct .ac-end .del{color:#ff8f96}.ac-end span{margin-left:auto;color:var(--muted);line-height:44px}
 @container(max-width:290px){.ac-me:not(:has(.wide)) .s{margin-left:68px}.acct .ac-seg button{min-width:47px;padding:0 3px}.ac-end{gap:0 12px}}
 @container(min-width:291px){.ac-me .wide{margin-left:68px}}
 
@@ -225,9 +225,9 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 
 /* ── 독립 검수 반영 (2026-12-22) ── */
 /* 긴 일정을 내려 보는 중에도 뒤로 가기·여행 메뉴가 늘 보이게 */
-.road.detail>.dn{position:sticky;top:0;z-index:6;background:var(--sky0)}.road .days.stick{top:48px}
+.road.detail .dn{position:sticky;top:0;z-index:6;background:var(--sky0)}.road .days.stick{top:48px}
 .road .unfold .gapline{padding-left:0;padding-right:0}
-@container (min-width:760px){.road.detail{grid-template-rows:auto auto auto 1fr}.road.detail>.dn{position:relative;grid-column:1;border-radius:24px 24px 0 0}.road.detail .sky{border-radius:0}.road .days.stick{top:0}.road.detail .list{grid-row:1/span 4}}
+@container (min-width:760px){.road.detail{grid-template-rows:auto auto auto 1fr}.road.detail .dn{position:relative;grid-column:1;border-radius:24px 24px 0 0}.road.detail .sky{border-radius:0}.road .days.stick{top:0}.road.detail .list{grid-row:1/span 4}}
 /* 화면 폭 단위 cqw 를 모르는 오래된 휴대폰(iOS 15 이하 등) */
 @supports not (width:1cqw){
   :root{--rail:max(35px,8.974vw);--railw:max(10px,2.564vw)}
@@ -236,3 +236,73 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
   .road .dday{left:max(292px,74.872vw);bottom:max(258px,66.154vw)}
   .road .hill{height:calc(max(64px,16.41vw) + 8px)}
 }
+
+/* ═════════ PC (900px~) 와 태블릿(760px~) — 풍경이 왼쪽 칸을 위에서 아래까지 채웁니다 ═════════ */
+.road.detail .side{display:contents}.road .art.wide{display:none}
+@media screen and (min-width:900px){
+  /* 틀 */
+  .phone{width:1180px}
+  .nav{top:0;padding-top:108px;--h:4px;--d:14px}
+  html.dark .nav{background:var(--paper)}
+  .nav .way::before{left:38px;width:4px;background:var(--line-2)}
+  .nav button>i{border-color:var(--line-2)}
+  .workspace-brand small{font-size:12px;margin-top:3px}
+  .phone:has(>.nav.hidden):not([data-screen=login]){padding-left:0}.phone:has(>.nav.hidden)>.workspace-brand{display:none}
+  .ov{background:rgba(42,27,22,.46)}
+  /* 여행책 */
+  #album{background:var(--navbg)}#album .book{max-width:720px;margin:0 auto;background:var(--paper)}
+}
+@media screen and (min-width:900px) and (max-width:1099px){body{padding:0}.phone{width:100%;height:100dvh;max-height:none;border-radius:0}}
+@media screen and (min-width:1600px){.phone{width:1360px}}
+@supports (height:1cqh){@media screen and (min-width:760px){
+  #today,#detail{container-type:size}
+  #today .road,#detail .road{--w:clamp(300px,44cqw,520px);--rail:35px;--railw:10px}
+  .road.home,.road.detail{display:grid;grid-template-columns:var(--w) minmax(0,1fr);grid-template-rows:none;gap:0;padding:0;margin:0;max-width:none;align-items:start}
+  .road.home .post,.road.detail .side{position:sticky;top:0;height:100cqh;min-height:0;padding:0;overflow:hidden;border-radius:0;background:var(--sky0);border-right:1px solid var(--line)}
+  .road.home .art,.road.detail .art.wide{display:block;left:0;bottom:0;width:100%;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)}
+  /* 왼쪽 칸 글자 */
+  .road.home .in .brand{height:56px;padding:12px 12px 0 28px}.road.home .t{padding:4px 28px 0}
+  .road.home .big{font-size:clamp(34px,calc((var(--w) - 56px)/var(--em)),60px)}
+  .road.home .dday{left:calc(var(--w)*.74872);bottom:calc(var(--w)*.66154)}
+  .road.home .gobtn{right:28px;bottom:28px}
+  /* 여행 상세의 왼쪽 칸 */
+  .road.detail .side{display:block}
+  .road.detail .side>:not(.art){position:relative;z-index:1;border-radius:0}
+  .road.detail .side .dn{height:56px;padding:8px 12px 0 16px;background:none}
+  .road.detail .side :is(.sky,.days,.land),.road.detail .side .days.stick{background:none;box-shadow:none;top:auto}
+  .road.detail .side .t,.road.detail .side .ppl{padding-left:28px;padding-right:28px}.road.detail .side h2{font-size:26px}
+  .road.detail .side .days{padding:2px 28px 0}.road.detail .side .days .way::before{left:-28px;right:-28px}
+  .road.detail .side .flt{padding:0 28px;justify-content:flex-start;gap:24px}.road.detail .side .hill{display:none}
+  /* 오른쪽 목록 */
+  .road.home .list,.road.detail .list{grid-column:2;grid-row:1;width:100%;max-width:680px;padding:24px 12px 40px 0}
+  .skel.home{display:grid;grid-template-columns:clamp(300px,44cqw,520px) minmax(0,1fr);height:100cqh;padding:0}.skel.home>.sk{height:100%!important}.skel-stops{align-content:start;padding:36px 32px 0 76px}
+  .road .list .hd{min-height:52px}.road .list .rh{padding:16px 0}.road .list .mk{top:18px}.road .chev{top:19px}
+  .road .list>.rail:first-child::before,.road .list>.dayb:first-child>.rail::before{top:70px}
+  .road.detail .list .map:not(:has(.tile)){height:160px}
+}}
+@media screen and (min-width:900px){.road.home .in .brand{justify-content:flex-end}.road.home .in .brand>span{display:none}
+  /* 내 여행 */
+  #trips .road{max-width:none;margin:0 20px 0 0}
+  #trips .stop.trip{padding-bottom:28px}
+  #trips .road{--pw:clamp(280px,40cqw,420px)}
+  #trips .stop.trip .rh{display:grid;grid-template-columns:var(--pw) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:28px;padding-bottom:0}
+  #trips .stop.trip .rh>*{grid-column:2}#trips .stop.trip .rh>.photo{grid-column:1;grid-row:1/span 3;height:auto;aspect-ratio:19/10;margin:0}
+  #trips .who{position:absolute;left:calc(76px + var(--pw) + 28px);bottom:28px;margin:0}
+  /* 추억·추천 */
+  #history .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}#history .grid>.album,#history .grid:has(> :only-child)>.album{grid-column:auto;height:auto;aspect-ratio:19/10;max-width:440px}
+  #history .album{background-position:center 66%}
+  .mood-pick .section-heading,.mood-tiles,.mood-regions,.region-picker{max-width:none}
+}
+/* 로그인 — 760 부터 두 칸 */
+@media screen and (min-width:760px){
+  #login.active{display:grid;grid-template-columns:1fr 1fr;padding:0;margin:0;text-align:left}
+  #login.active .cvhead.road{min-height:100%;margin:0;padding:56px clamp(28px,4vw,48px);display:flex;align-items:flex-start;border-radius:0;border-right:1px solid var(--line)}
+  .cvhead.road .in{width:100%;text-align:left}.cvhead.road .brandmark{margin:0 0 10px}
+  #login .cvhead.road .art{inset:auto;left:0;bottom:0;width:100%;height:auto;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)}
+  #login .loginbody{padding:45px clamp(28px,4vw,48px);max-width:490px;width:100%;margin:auto}
+  .login-intro .section-label{display:none}
+  .login-intro h2{font-size:28px}.login-intro p,.login-label,.login-links,.signup-consent,.loginbody #authNote,.loginbody #resetLink{font-size:14px}
+}
+
+/* 태블릿 폭에서도 추억 표지가 납작하게 잘리지 않게 */
+@media screen and (min-width:760px) and (max-width:899px){#history .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}#history .grid>.album,#history .grid:has(> :only-child)>.album{grid-column:auto;height:auto;aspect-ratio:19/10;max-width:440px}#history .album{background-position:center 66%}}

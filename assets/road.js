@@ -216,7 +216,7 @@ renderDetail=function(){
     body=list.map(i=>daySection(t,i,nextId,i===has?txtBtn('',open?'모두 접기':'모두 펼치기',`expandAllDays(${!open})`):'',over)).join('')
       ||`<div class="block"><p>${CAT[curFilter].name} 일정이 없어요.</p>${txtBtn('','전체 보기',"selFilter('all')")}</div>`;
   }
-  box.innerHTML=`<div class="road detail" data-scene="${key}" style="${sceneStyle(key)}">${head}${days.length?dayWay(t):''}<div class="land">${days.length?filterLine(t):''}<div class="hill">${sceneImg(key,true)}</div></div><div class="list">${body}${curFilter==='all'?voteSection(t):''}${packSection(t)}${reportSection(t)}<p class="share">변경 내용이 함께 공유돼요</p></div></div>`;
+  box.innerHTML=`<div class="road detail" data-scene="${key}" style="${sceneStyle(key)}"><div class="side">${sceneImg(key).replace('class="art"','class="art wide" loading="lazy"')}${head}${days.length?dayWay(t):''}<div class="land">${days.length?filterLine(t):''}<div class="hill">${sceneImg(key,true)}</div></div></div><div class="list">${body}${curFilter==='all'?voteSection(t):''}${packSection(t)}${reportSection(t)}<p class="share">변경 내용이 함께 공유돼요</p></div></div>`;
   /* 핀은 앞서 있던 날짜에서 고른 날짜로 걸어갑니다 */
   const way=box.querySelector('.way[data-to]');
   if(way){void way.offsetWidth;way.style.setProperty('--n',way.dataset.to);roadDayN=viewAll?0:curDay+1;}

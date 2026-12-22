@@ -12,9 +12,9 @@ const CAT={
 };
 const CAT_ORDER=["transport","stay","rentcar","ticket","plan","pack"];
 const CAT_BG={transport:"rgba(47,125,181,.12)",stay:"rgba(122,90,240,.12)",rentcar:"rgba(14,158,142,.12)",
-  ticket:"rgba(201,135,23,.14)",plan:"rgba(226,96,59,.12)",pack:"rgba(63,138,74,.14)"};
+  ticket:"rgba(201,135,23,.14)",plan:"rgba(243,137,14,.17)",pack:"rgba(63,138,74,.14)"};
 /* 흰 이니셜과 대비 4.5:1 이상이 되도록 조정한 색 */
-const AVCOL=["#C94B27","#0B6463","#6242C6","#9A6D1F","#255F8C","#2F6B37"];
+const AVCOL=["#C2540F","#0B6463","#6242C6","#9A6D1F","#255F8C","#2F6B37"];
 /* ============================================================================
    여행 표지(커버) — 여행지에 어울리는 손그림 풍경을 코드로 직접 그립니다.
    · 그림 파일을 내려받지 않으므로 인터넷이 끊겨도 표시되고, 저장 용량을 쓰지 않습니다.
@@ -204,7 +204,7 @@ function sceneField(p,h){
    흰 구름 덩어리, 해는 원 하나, 그리고 여행가보젠의 서명인 '주황 점선 길 + 핀'이 모든 표지에 들어갑니다.
    계절 색(COVER_PAL)과 여행별 변주(h)는 그대로 씁니다. 되돌리려면 FLAT_COVERS=false. */
 const FLAT_COVERS=true;
-const BRAND_ROUTE='#D9552F';
+const BRAND_ROUTE='#C2540F';
 function fCloud(x,y,s,o){return `<g transform="translate(${x} ${y}) scale(${s})" opacity="${o||.92}"><path d="M0 0h30a8 8 0 0 0-2-16a11 11 0 0 0-21 3a7 7 0 0 0-7 13z" fill="#fff"/></g>`;}
 function fClouds(h){return fCloud(40+(h%5)*12,52+((h>>>2)%3)*8,1.3,.9)+fCloud(150+((h>>>4)%6)*10,30+((h>>>6)%3)*6,.9,.8)+fCloud(290+((h>>>8)%4)*9,70+((h>>>5)%3)*7,1.1,.85);}
 function fSun(p,x,y,r){return `<circle cx="${x}" cy="${y}" r="${r+6}" fill="${p.sun}" opacity=".28"/><circle cx="${x}" cy="${y}" r="${r}" fill="${p.sun}"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${(r*.28).toFixed(1)}" fill="#fff" opacity=".5"/>`;}
@@ -513,7 +513,7 @@ async function doAuth(){
 /* ---- 아바타(사진 또는 이니셜) ---- */
 /* 예전에 저장된 흐린 아바타 색은 흰 이니셜이 잘 안 보였습니다.
    저장값을 고치지 않고, 화면에 그릴 때만 대비가 충분한 색으로 바꿔 줍니다. */
-const AV_FIX={"#E2603B":"#C94B27","#0E7C7B":"#0B6463","#7A5AF0":"#6242C6",
+const AV_FIX={"#E2603B":"#C2540F","#C94B27":"#C2540F","#0E7C7B":"#0B6463","#7A5AF0":"#6242C6",
               "#D99A2B":"#9A6D1F","#2F7DB5":"#255F8C","#3F8A4A":"#2F6B37"};
 function avatarColor(c){return AV_FIX[String(c||'').toUpperCase()]||(/^#[0-9a-f]{6}$/i.test(c||'')?c:AVCOL[0]);}
 /* 2026-12-21 디자인 검수: 가족 6명이 '연 연 할 할 +2'로 보여 버그처럼 읽혔음 → 이름에서 고른 색 + 호칭 라벨(아빠·엄마·할머…) */
@@ -697,7 +697,7 @@ function openLeave(){
     <p class="muted small" style="margin:2px 2px 10px">아래 칸에 <b>탈퇴합니다</b> 를 그대로 적어 주세요.</p>
     <input class="input" id="lvOk" placeholder="탈퇴합니다">
     <div id="lvErr"></div>
-    <button class="btn" id="lvBtn" style="background:#B23B3B" onclick="doLeave()">${svg('i-trash','ic')} 탈퇴하기</button>
+    <button class="btn" id="lvBtn" style="background:#B3202E" onclick="doLeave()">${svg('i-trash','ic')} 탈퇴하기</button>
     <button class="btn ghost sm" style="margin-top:8px" onclick="closeOv()">그만두기</button>`);
 }
 async function doLeave(){
@@ -1132,7 +1132,7 @@ let kakaoReady=false;const geoCache={};let mapSeq=0;
 function mapPlaceholder(place){
   return `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:6px;background:var(--paper);color:var(--muted)">
-    <div class="tile" style="background:rgba(226,96,59,.12);color:var(--brand-ink)">${svg('i-pin')}</div>
+    <div class="tile" style="background:rgba(243,137,14,.17);color:var(--brand-ink)">${svg('i-pin')}</div>
     <b style="font-size:13.5px;color:var(--ink)">${esc(place)}</b>
     <span style="font-size:12px">눌러서 카카오맵으로 보기</span></div>`;}
 // 왜 지도가 안 뜨는지 사람이 읽을 수 있게 설명
@@ -1509,7 +1509,7 @@ function openItemPhoto(id,k){
     <div class="muted small" style="margin-top:8px">${mdLabel(f.d.date)}(${dowOf(f.d.date)}) ${esc(f.it.time)}${f.it.place?' · '+esc(f.it.place):''}</div>
     ${p.by?`<div class="muted small" style="margin-top:3px">${svg('i-users')} ${canDeletePhoto(p)?'내가':esc(p.by)+' 님이'} 올린 사진</div>`:''}
     ${coverBtn(trip(curTrip),p,`setCoverFromItem('${id}',${k})`)}
-    ${mine?`<button class="btn ghost sm" style="margin-top:10px;color:#B23B3B" onclick="delItemPhoto('${id}',${k})">${svg('i-trash','ic')} 이 사진 삭제</button>`
+    ${mine?`<button class="btn ghost sm" style="margin-top:10px;color:#B3202E" onclick="delItemPhoto('${id}',${k})">${svg('i-trash','ic')} 이 사진 삭제</button>`
           :`<p class="muted small" style="margin:10px 0 0">다른 사람이 올린 사진은 지울 수 없어요.</p>`}`);}
 /* [이 사진을 표지로] / [표지 해제] 버튼 — 사진을 크게 볼 때 */
 function coverBtn(t,p,onSet){
@@ -1629,7 +1629,7 @@ function openItemMenu(id){const f=itemById(id);if(!f)return;const it=f.it;const 
     ${(ddayOf(t)==='종료'||t.status==='done')&&TravelCore.REC_CATS.includes(it.cat)?`<button class="btn" style="background:var(--teal)" onclick="closeOv();openRecCompose('${TravelCore.jsText(t.id)}','${TravelCore.jsText(id)}')">${svg('i-compass','ic')} 이 곳을 다른 회원에게 추천</button><div style="height:10px"></div>`:''}
     <button class="btn ghost" onclick="closeOv();openEditItem('${id}')">${svg('i-edit','ic')} 수정</button>
     <div style="height:10px"></div>
-    <button class="btn ghost" style="color:#B23B3B" onclick="closeOv();delItem('${id}')">${svg('i-trash','ic')} 삭제</button>`);}
+    <button class="btn ghost" style="color:#B3202E" onclick="closeOv();delItem('${id}')">${svg('i-trash','ic')} 삭제</button>`);}
 /* 여행 메뉴 (상단 ⋯) */
 function openTripMenu(){const t=trip(curTrip);if(!t)return;
   const over=ddayOf(t)==='종료'||t.status==='done';
@@ -2982,7 +2982,7 @@ function segCard(i,g){
     chips+='<button class="fchip" style="padding:5px 10px" onclick="fillPlace('+i+',\''+TravelCore.jsText(ocrPlaces[k])+'\')">'+esc(ocrPlaces[k])+'</button>';
   var h='<div class="card" style="padding:14px">'
   +'<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>'+kindLabel(ocrKind)+' '+(i+1)+'</b>'
-  +(i>0?'<button class="lnk" style="color:#B23B3B" onclick="delSeg('+i+')">삭제</button>':'')+'</div>';
+  +(i>0?'<button class="lnk" style="color:#B3202E" onclick="delSeg('+i+')">삭제</button>':'')+'</div>';
   if(isStay){
     h+='<label class="fld">숙소 이름</label><input class="input" id="sg'+i+'f" value="'+esc(g.from||'')+'" placeholder="예: 휘닉스 파크">'
     +'<label class="fld">객실 타입</label><input class="input" id="sg'+i+'n" value="'+esc(g.flight||'')+'" placeholder="예: 스카이 로얄">'
@@ -3654,7 +3654,7 @@ function askDelProp(idx){var t=trip(curTrip);if(!t||!t.proposals||!t.proposals[i
     +'<div class="card" style="margin:12px 0;padding:12px;text-align:left"><b style="font-size:14px">'+esc(p.name)+'</b>'
     +'<div class="muted small">'+esc(p.place||'')+' · '+((p.votes||[]).length)+'표</div></div>'
     +'<div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="closeOv()">취소</button>'
-    +'<button class="btn" style="flex:1;background:#B23B3B" onclick="delProp('+idx+')">삭제</button></div>');}
+    +'<button class="btn" style="flex:1;background:#B3202E" onclick="delProp('+idx+')">삭제</button></div>');}
 async function delProp(idx){var t=trip(curTrip);if(!t||!t.proposals)return;
   t.proposals.splice(idx,1);if(await save()){closeOv();toast('후보를 삭제했어요');renderDetail();}}
 async function savePropose(){const t=trip(curTrip);const n=$('ppName').value.trim();if(!n){toast('이름을 입력해 주세요.');return;}
@@ -3743,13 +3743,13 @@ async function saveEditItem(id){const t=window.__editTripDraft;if(!t)return;cons
 function delItem(id){openModal(`<b style="font-size:16px">이 일정을 삭제할까요?</b>
   <p class="muted small" style="margin:8px 0 16px">삭제하면 되돌릴 수 없습니다.</p>
   <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="closeOv()">취소</button>
-  <button class="btn" style="flex:1;background:#B23B3B" onclick="doDelItem('${id}')">삭제</button></div>`);}
+  <button class="btn" style="flex:1;background:#B3202E" onclick="doDelItem('${id}')">삭제</button></div>`);}
 async function doDelItem(id){const t=trip(curTrip);(t.days||[]).forEach(d=>{d.items=(d.items||[]).filter(x=>x._id!==id);});
   if(await save()){closeOv();toast('삭제했습니다');rerender();}}
 function askDeleteTrip(){openModal(`<b style="font-size:16px">여행을 삭제할까요?</b>
   <p class="muted small" style="margin:8px 0 16px">모든 일정·의견이 함께 사라지며 되돌릴 수 없습니다.</p>
   <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="closeOv()">취소</button>
-  <button class="btn" style="flex:1;background:#B23B3B" onclick="doDeleteTrip()">삭제</button></div>`);}
+  <button class="btn" style="flex:1;background:#B3202E" onclick="doDeleteTrip()">삭제</button></div>`);}
 async function doDeleteTrip(){const id=curTrip;closeOv();await window.FB.deleteTrip(id);curTrip=null;toast('여행을 삭제했습니다');switchTab('trips');}
 
 /* ---- 새 여행 ---- */
@@ -4014,7 +4014,7 @@ async function saveEditTrip(force){
     openModal(`<b style="font-size:16px">${lost.length}일이 기간에서 빠져요</b>
       <p class="muted small" style="margin:8px 0 16px">${lost.map(d=>mdLabel(d.date)).join(', ')}에 적어 둔 <b>일정 ${lostItems}개</b>가 함께 지워집니다. 되돌릴 수 없어요.</p>
       <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="closeOv();openEditTrip();__editKeep()">다시 고르기</button>
-      <button class="btn" style="flex:1;background:#B23B3B" onclick="closeOv();__editApply()">지우고 저장</button></div>`);
+      <button class="btn" style="flex:1;background:#B3202E" onclick="closeOv();__editApply()">지우고 저장</button></div>`);
     window.__editApply=()=>applyEditTrip(snap);
     window.__editKeep=()=>{ /* 고른 값 유지한 채 다시 열기 */
       $('eTitle').value=snap.title;$('ePlace').value=snap.place;$('eGroup').value=snap.group;$('eStudent').checked=snap.student;
@@ -4242,7 +4242,7 @@ async function mountRouteMap(){
   if(path.length>1){
     const drawn=axDrawRoute(map,path,pinEls);
     if(!drawn){                                   // 애니메이션을 못 쓰면 한 번에 그립니다
-      new kakao.maps.Polyline({map,path,strokeWeight:4,strokeColor:'#D9552F',
+      new kakao.maps.Polyline({map,path,strokeWeight:4,strokeColor:'#C2540F',
         strokeOpacity:0.85,strokeStyle:'solid'});
     }
   }
@@ -4945,7 +4945,7 @@ function demoPaste(){
 }
 function demoShare(){
   return `<div class="dph">
-    <div class="dmem"><span class="dav" style="background:#C94B27">김</span>
+    <div class="dmem"><span class="dav" style="background:#C2540F">김</span>
       <span class="dav" style="background:#0B6463">이</span>
       <span class="dav" style="background:#6242C6">김</span>
       <em>가족 · 3명</em></div>
@@ -5383,7 +5383,7 @@ function openPhotoView(i){const t=memTrip();
     ${p.by?`<p class="muted small" style="margin:8px 2px 0">${canDeletePhoto(p)?'내가':esc(p.by)+' 님이'} 올린 사진</p>`:''}
     ${coverBtn(t,p,`setCoverFromMem(${i})`)}
     ${canDeletePhoto(p)
-      ?`<button class="btn ghost sm" style="margin-top:10px;color:#B23B3B" onclick="delMemPhoto(${i})">${svg('i-trash','ic')} 이 사진 삭제</button>`
+      ?`<button class="btn ghost sm" style="margin-top:10px;color:#B3202E" onclick="delMemPhoto(${i})">${svg('i-trash','ic')} 이 사진 삭제</button>`
       :`<p class="muted small" style="margin:10px 2px 0">다른 사람이 올린 사진은 지울 수 없어요.</p>`}`);}
 async function delMemPhoto(i){const t=memTrip();
   if(!t||!t.photos)return;
@@ -6436,7 +6436,7 @@ function axDrawRoute(map,path,pins){
   let line=null;
   try{
     line=new kakao.maps.Polyline({map,path:[path[0],path[0]],strokeWeight:4,
-      strokeColor:'#D9552F',strokeOpacity:.85,strokeStyle:'solid'});
+      strokeColor:'#C2540F',strokeOpacity:.85,strokeStyle:'solid'});
   }catch(e){ return null; }
   if(pins)pins.forEach(function(el){el.style.opacity='0';el.style.transform='scale(.4)';});
   const st={p:0};
@@ -6479,7 +6479,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.5.0 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.5.1 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

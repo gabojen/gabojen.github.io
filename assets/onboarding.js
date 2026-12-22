@@ -116,7 +116,7 @@ function openIntro(explicit = false) {
   dialog.className = 'service-intro';
   dialog.setAttribute('aria-labelledby', 'introDialogTitle');
   dialog.innerHTML = `<div class="intro-shell">
-    <header class="intro-header"><div><img src="assets/brand.svg" alt="" width="30" height="30"><span id="introDialogTitle">서비스 둘러보기</span></div><button class="intro-close" onclick="closeIntro(true)" aria-label="둘러보기 닫기">${svg('i-x')}</button></header>
+    <header class="intro-header"><div><img src="assets/brand-tab.svg" alt="" width="30" height="30"><span id="introDialogTitle">서비스 둘러보기</span></div><button class="intro-close" onclick="closeIntro(true)" aria-label="둘러보기 닫기">${svg('i-x')}</button></header>
     <div class="intro-progress" aria-hidden="true">${INTRO.map(() => '<i></i>').join('')}</div>
     <p class="intro-live sr-only" id="introStatus" role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="intro-content" id="introContent" aria-labelledby="introTitle"></section>
