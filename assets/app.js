@@ -935,6 +935,7 @@ function refreshAdminSlot(){
   window.FB.isAdmin().then(function(v){
     if(!v||!uid||ME.uid!==uid)return;
     IS_ADMIN=true;
+    document.querySelectorAll('.ai-quota').forEach(el=>el.outerHTML=aiQuotaNote());
     const slot=document.getElementById('adminSlot');
     if(slot)slot.innerHTML=adminMenuHtml();
   }).catch(function(){});
@@ -2763,11 +2764,13 @@ function renderDetail(){
 /* ── AI 사용 한도 (2026-09-19) — 여행 1건당 구성원 1명 N회 ──
    · 횟수는 여행 문서의 aiUse{uid:n} 에 저장돼 기기를 바꿔도 이어집니다. 성공한 호출만 셉니다.
    · firebase.js 의 readText/readImage/askJson 이 호출 전 aiQuotaCheck(), 성공 후 aiQuotaConsume() 을 부릅니다.
+   · 관리자(admins/{uid} 문서가 있는 계정)는 세지도 막지도 않습니다 (v12.9.2).
    · 앱 안에서 막는 장치라 정상 사용자에게만 유효합니다. 프로젝트 전체 상한은 Google Cloud 콘솔의 Gemini 할당량으로 겁니다. */
 const AI_PER_TRIP=(window.GABOJEN_RELEASE&&GABOJEN_RELEASE.aiPerTrip)||5;
 function aiUsed(t){return (t&&t.aiUse&&Number(t.aiUse[ME.uid]))||0;}
-function aiLeft(t){return Math.max(0,AI_PER_TRIP-aiUsed(t));}
+function aiLeft(t){return IS_ADMIN?Infinity:Math.max(0,AI_PER_TRIP-aiUsed(t));}
 function aiQuotaNote(t){t=t||trip(curTrip); if(!t)return '';
+  if(IS_ADMIN)return `<p class="muted small ai-quota" style="margin:0 2px 12px">${svg('i-spark')} 관리자는 AI를 횟수 제한 없이 쓸 수 있어요</p>`;
   const n=aiLeft(t);
   return `<p class="muted small ai-quota" style="margin:0 2px 12px">${svg('i-spark')} 이 여행에서 남은 AI 사용 <b style="color:${n?'var(--ink)':'var(--brand-ink)'}">${n}/${AI_PER_TRIP}회</b>${n?'':' · 일정은 직접 추가할 수 있어요'}</p>`;}
 window.aiQuotaCheck=function(){
@@ -2776,7 +2779,7 @@ window.aiQuotaCheck=function(){
   if(aiLeft(t)<=0)throw Object.assign(new Error(`이 여행에서 쓸 수 있는 AI ${AI_PER_TRIP}회를 모두 썼어요. 일정은 직접 추가할 수 있어요.`),{code:'travel/quota'});
 };
 window.aiQuotaConsume=function(){
-  const t=trip(curTrip); if(!t||!ME.uid)return;
+  const t=trip(curTrip); if(!t||!ME.uid||IS_ADMIN)return;
   t.aiUse=Object.assign({},t.aiUse||{},{[ME.uid]:aiUsed(t)+1});
   document.querySelectorAll('.ai-quota').forEach(el=>el.outerHTML=aiQuotaNote(t));
   window.FB.saveTrip(t).catch(()=>{});
@@ -6685,7 +6688,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.9.1 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.9.2 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

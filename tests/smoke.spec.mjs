@@ -194,6 +194,16 @@ test('AI 사용 한도: 5회를 다 쓰면 호출 전에 막힌다', async ({ pa
   const r = await page.evaluate(() => { curTrip = 't1'; try { aiQuotaCheck(); return 'ok'; } catch (e) { return e.code; } });
   expect(r).toBe('travel/quota');
 });
+test('AI 사용 한도: 관리자만 제한이 없고, 로그아웃하면 다시 5회 (v12.9.2)', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '가을 여행', '2026-11-10', '2026-11-11', [], { aiUse: { u1: 5, u2: 2 } })] });
+  const r = await page.evaluate(() => {
+    curTrip = 't1'; const tryIt = () => { try { aiQuotaCheck(); return 'ok'; } catch (e) { return e.code; } }, note = () => { const d = document.createElement('div'); d.innerHTML = aiQuotaNote(); return d.textContent.trim(); };
+    const o = { user: tryIt(), userNote: note() }; IS_ADMIN = true; o.admin = tryIt(); o.adminNote = note(); for (let i = 0; i < 9; i++) aiQuotaConsume(); o.count = JSON.stringify(TRIPS[0].aiUse); o.after = tryIt();
+    IS_ADMIN = false; o.back = tryIt(); ME = { ...ME, uid: 'u2' }; o.other = tryIt(); for (let i = 0; i < 3; i++) aiQuotaConsume(); o.otherEnd = tryIt(); IS_ADMIN = true; onSignedOut(); o.out = IS_ADMIN; return o;
+  });
+  expect(r).toEqual({ user: 'travel/quota', userNote: '이 여행에서 남은 AI 사용 0/5회 · 일정은 직접 추가할 수 있어요', admin: 'ok', adminNote: '관리자는 AI를 횟수 제한 없이 쓸 수 있어요', count: '{"u1":5,"u2":2}', after: 'ok', back: 'travel/quota', other: 'ok', otherEnd: 'travel/quota', out: false });
+  expect(errors).toEqual([]);
+});
 
 test('여행책(추억)에서도 ⋯ 메뉴로 여행을 지울 수 있다', async ({ page }) => {
   await boot(page, { trips: [TRIP('t9', '지난 여행', '2026-08-20', '2026-08-21', [ITEM('a', 'plan', '11:00', '속초 해변')])] });
