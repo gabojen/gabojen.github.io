@@ -52,7 +52,7 @@ else {
 }
 
 /* 5. 서비스 워커·매니페스트가 가리키는 파일 존재 */
-for (const f of ['offline.html', 'assets/brand.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest.webmanifest', 'privacy.html', 'account-deletion.html'])
+for (const f of ['offline.html', 'assets/brand.svg', 'assets/brand-tab.svg', 'favicon.ico', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'manifest.webmanifest', 'privacy.html', 'account-deletion.html'])
   if (!existsSync(path.join(root, f))) bad(`배포에 필요한 파일이 없습니다: ${f}`);
 
 /* 5-2. 풍경 그림 — 규칙이 고를 수 있는 그림이 밝은 화면·어두운 화면·짧은 그림까지 모두 있는가 (하나라도 빠지면 홈이 빈 하늘로 나옵니다) */

@@ -437,3 +437,19 @@ test('길: 오늘 일정이 끝난 저녁에는 내일 일정이라고 날짜와
   expect(await page.locator('#detail .stop.open .map').count()).toBe(3);
   expect(errors).toEqual([]);
 });
+test('PC: 풍경이 왼쪽 칸을 위아래로 채우고, 넘침이 없고, 여행책에서 빈 메뉴 칸이 남지 않는다 (v12.5.1)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = await boot(page, { trips: [TRIP('t1', '가을 여행', '2099-11-10', '2099-11-11', [ITEM('a', 'plan', '10:00', '속초 해변')]), TRIP('t0', '지난 여행', '2026-08-20', '2026-08-21', [])] });
+  for (const [go, box, art] of [["switchTab('today')", '#today .post', '#today .post .art'], ["openTrip('t1')", '#detail .side', '#detail .art.wide']]) {
+    for (const w of [1440, 1100, 760]) {
+      await page.setViewportSize({ width: w, height: 900 }); await page.evaluate(go); await wait(page, 500);
+      const r = await page.evaluate(([b, a]) => { const s = document.querySelector('.screen.active').getBoundingClientRect(), c = document.querySelector(b).getBoundingClientRect(), i = document.querySelector(a).getBoundingClientRect(); return { h: Math.abs(s.height - c.height), w: Math.abs(c.width - i.width), over: document.documentElement.scrollWidth - innerWidth }; }, [box, art]);
+      expect(r.h, `${box} ${w} 높이`).toBeLessThan(3); expect(r.w, `${box} ${w} 그림 폭`).toBeLessThan(3); expect(r.over).toBeLessThanOrEqual(0);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.evaluate(() => openAlbum('t0')); await wait(page, 500);
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.phone')).paddingLeft))).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => openTrip('t1')); await wait(page, 400);
+  expect(await page.locator('#detail .art.wide').isVisible(), '휴대폰에는 PC 그림이 없음').toBe(false);
+  expect(errors).toEqual([]);
+});
