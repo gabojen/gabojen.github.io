@@ -383,3 +383,7 @@ body.kb-up :is(.sheet,#ocrOut)>:is(.btn.brand,.donebtn):last-child{position:rela
 .ov{background:none!important}.ov::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(42,27,22,.46)}
 :is(.sheet,#ocrOut)>.btn.brand:last-child{background:linear-gradient(var(--ink),var(--ink)) var(--card)}
 .sheet>.donebtn:last-child:not(.s2,.s3) .btn.brand{background:linear-gradient(var(--ink),var(--ink)) var(--card)}
+/* 이름표와 나란히 놓인 칸은 아래 여백을 두지 않습니다 (여행 추천의 '여행 지역') */
+.region-picker .input{margin:0}
+/* PC 에서도 분류는 세 개씩 두 줄. 여섯 개를 한 줄에 놓으면 글자가 버튼 끝에 닿습니다 */
+.sheet .cat-pick:not(.kinds){grid-template-columns:repeat(3,1fr)}

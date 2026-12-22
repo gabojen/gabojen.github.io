@@ -565,6 +565,11 @@ test('입력칸: 모든 입력 화면에서 칸 높이가 같고, 넘치거나 �
   const seg = { date: '2099-01-09', time: '09:15', from: '김포', to: '부산', outDate: '2099-01-10', outTime: '11:00' };
   const kinds = ['flight', 'stay', 'rentcar', 'ticket', 'etc'].map(k => [k, s => { openPhotoAdd(0); ocrKind = s.k; ocrForm([s.seg, s.seg]); }, { k, seg }]);
   const all = [['추가', () => { openAddItem(0); $('aMore').open = true; }], ['수정', () => openEditItem('a')], ['복제', () => openClone()], ['여행 수정', () => openEditTrip()], ['AI 짜기', () => openPlanWizard()], ...kinds];
+  /* 이름표와 나란한 칸은 가운데에, 분류는 PC 에서도 세 개씩 (v12.6.2) */
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await page.evaluate(() => { const d = document.createElement('div'); d.className = 'region-picker'; d.innerHTML = '<label>지역</label><select class="input"></select>'; $('detail').append(d); const r = d.getBoundingClientRect(), q = d.lastChild.getBoundingClientRect(); d.remove(); return Math.abs((q.top - r.top) - (r.bottom - q.bottom)); })).toBeLessThan(2);
+  await page.evaluate(() => openAddItem(0)); await wait(page, 60);
+  expect(await page.evaluate(() => new Set([...document.querySelectorAll('#ovc .cat-pick .cp')].map(b => Math.round(b.getBoundingClientRect().left))).size)).toBe(3);
   for (const width of [393, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(d => document.documentElement.classList.toggle('dark', d), width === 320); /* 어두운 화면도 함께 */
