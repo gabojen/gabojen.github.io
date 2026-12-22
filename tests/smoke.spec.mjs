@@ -11,6 +11,22 @@ const TRIP = (id, title, start, end, items, extra = {}) => ({ id, title, place: 
   days: [{ date: start, items }, { date: end, items: [] }], members: [{ uid: 'u1', n: '연', nm: '연세아빠' }], memberUids: ['u1'], owner: 'u1', pack: [], proposals: [], ...extra });
 const ITEM = (id, cat, time, title, place = '') => ({ _id: id, cat, time, title, place, sub: '', by: '연세아빠', createdBy: 'u1', comments: [] });
 
+/* 글꼴·지도·움직임 파일은 바깥 주소에서 옵니다. 평소에는 그대로 받고, 6초 동안 응답이 없는 주소만 건너뜁니다.
+   한 곳이 답하지 않으면 페이지가 끝까지 열리지 않아 앱과 상관없이 모든 시험이 60초씩 실패했습니다 (2026-12-22 배포). Firebase 는 건너뛰지 않습니다. */
+const DEAD = new Set();
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|dapi\.kakao\.com)\//, async r => {
+    const host = new URL(r.request().url()).host;
+    if (DEAD.has(host)) return r.abort();
+    try { await r.fulfill({ response: await r.fetch({ timeout: 6000 }) }); }
+    catch (e) {
+      // 시험이 끝나 화면이 닫히며 끊긴 것은 세지 않습니다
+      if (!page.isClosed() && /timeout|timed out/i.test(String(e))) { DEAD.add(host); console.log('바깥 주소 응답 없음, 건너뜀:', host); }
+      await r.abort().catch(() => {});
+    }
+  });
+});
+
 /* 앱을 열고 로그인한 상태를 흉내 냅니다. 저장은 window.__saved 에 쌓이고, 실패를 흉내 내려면 window.__fail=true */
 async function boot(page, { trips = [], recs = [] } = {}) {
   const errors = [];
