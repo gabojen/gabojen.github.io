@@ -299,5 +299,74 @@
     if (/[가-힣]{2,}역(?=$|[\s·,.()→-]|에서|까지|으로|도착|출발)/.test(s) && !/(지역|구역|영역)(?=$|\s)/.test(s)) return 'train';
     return 'route';
   }
-  return { pickScene, transportKind, firstPlaceKind, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  /* ── 장소 이름 판정 (v12.6.0) ─────────────────────────────
+     카카오 검색은 모르는 이름에도 '비슷한 1등'을 돌려줍니다. "할머니댁"을 적으면 가평의 다른 숙소가 나왔습니다.
+     그래서 이름이 확실히 맞을 때만 받아들이고, 아니면 '모름'(null)으로 둡니다. 틀린 지도보다 없는 지도가 낫습니다. */
+  const FAMILY='(?:외?할머니|외?할아버지|친?할머니|할머님|할아버님|시?부모님|시?어머니|시?아버지|장모님|장인어른|엄마|아빠|이모|고모|삼촌|외삼촌|큰아빠|작은아빠|언니|누나|오빠|형|동생|친구|지인|사돈|선배|후배)';
+  const OWN_PLACE=new RegExp('^(?:'+FAMILY+'(?:님)?(?:네|의)?(?:집|댁|네|산소|아파트|사무실)?|(?:우리|저희|내|외가|외갓|친정|시|큰|작은|처갓|본)(?:집|댁)|(?:우리|저희|할머니|할아버지|부모님)(?:집|댁)(?:앞|옆|뒤|근처).*|집|집(?:앞|근처).*|외가|친가|본가|처가|친정|시댁|처갓댁|회사|직장|사무실|학교|유치원|어린이집|숙소|펜션|호텔|리조트|콘도|민박|게스트하우스|에어비앤비|캠핑장|글램핑장?|식당|맛집|카페|렌터카|렌트카|주차장|편의점|마트|병원|약국|공항|역|터미널|휴게소|산소|묘소|선산|만나는곳|집결지|미정)$');
+  const squash=s=>String(s||'').toLowerCase().replace(/[\s·.,_\-()\[\]'"]/g,'');
+  const alias=s=>squash(s).replace(/해수욕장/g,'해변').replace(/국제공항/g,'공항').replace(/제(?=\d)/g,'').replace(/여객터미널/g,'터미널');
+  const REGION_WORD=/^(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(?:특별자치도|특별자치시|특별시|광역시|도|시)?$|^[가-힣]{1,5}(?:도|시|군|구|읍|면|동|리)$/;
+  /* 우리끼리만 아는 이름인지. "서울 우리집", "경포 숙소"처럼 앞에 지역이 붙어도 알아봅니다 */
+  function isOwnPlace(q){
+    const w=String(q||'').trim().split(/\s+/).filter(Boolean); if(!w.length)return false;
+    for(let i=0;i<w.length;i++){
+      const tail=w.slice(i).join('');
+      if(OWN_PLACE.test(tail)&&(i===0||w.slice(0,i).join('').length<=8))return true;
+    }
+    return false;
+  }
+  /* 일정 제목에서 장소로 찾아볼 말만 남깁니다. "부산역 도착" → "부산역", "점심" → ""(찾지 않음) */
+  const DOING=/^(?:체크인|체크아웃|입실|퇴실|도착|출발|집합|산책|일출|일몰|노을|야경|구경|관람|방문|투어|탐방|서핑|수영|물놀이|등산|저녁|점심|아침|조식|중식|석식|식사|간식|야식|저녁식사|점심식사|아침식사|반납|대여|인수|픽업|예약|휴식|숙박|투숙|연박|이동|귀가|쇼핑|장보기|가기|보기|타기|먹기|들르기|[0-9]+박)$/;
+  const NOT_PLACE=/^(?:브런치|디저트|커피|티타임|회식|회의|낮잠|온천|찜질방|사우나|노래방|영화|공연|전시|축제|자유시간|자유일정|준비|정리|생일파티|가족사진|사진찍기|기념품|선물|뷔페|돼지국밥|국밥|흑돼지|고기|삼겹살|갈비|회|초밥|횟집|칼국수|막국수|냉면|치킨|피자|빵집|베이커리|술|맥주|와인|시장|해변|바다|바닷가|계곡|공원|박물관|미술관|수족관|놀이공원|키즈카페|놀이터)$/;
+  function titlePlace(title){
+    let w=String(title||'').replace(/[\[\](){}<>~!?.,/|+&]|[^\S ]/g,' ').trim().split(/\s+/).filter(Boolean);
+    while(w.length&&DOING.test(w[w.length-1]))w.pop();
+    if(w.length)w[w.length-1]=w[w.length-1].replace(/(.{2,})(?:에서|까지)$/,'$1');
+    const q=w.join(' ');
+    if(q.length<2||q.length>40||isOwnPlace(q)||NOT_PLACE.test(w.join('')))return '';
+    return q;
+  }
+  /* list: [{name,addr,lat,lng}] 검색 순서대로 · addrHit: 주소 검색 결과 또는 null · opt.region: 여행 지역 · opt.picked: 목록에서 직접 고른 이름 */
+  function matchPlace(q,list,addrHit,opt){
+    const o=opt||{}, n=alias(q); if(!n)return null;
+    if(addrHit&&/\d/.test(q))return addrHit;                      /* 번지까지 적은 주소는 주소가 가장 정확 */
+    if(!o.picked&&isOwnPlace(q))return null;
+    const words=String(q).trim().split(/\s+/).map(alias).filter(Boolean);
+    const ok=(list||[]).map(r=>{
+      const name=alias(r.name), addr=alias(r.addr);
+      if(name===n)return {r,exact:true};
+      /* 적은 말 안에 장소 이름이 통째로 들어 있으면 그곳("조선호텔 그랜드조선 부산" 안의 그랜드조선 부산, "성산일출봉 일출") */
+      if(words.length>1&&name.length>=4&&n.includes(name)&&!isOwnPlace(r.name)&&!REGION_WORD.test(r.name))return {r,exact:true,part:name.length};
+      if(o.title&&words.length<2)return null;                      /* 제목이 한 낱말이면 이름이 똑같을 때만 */
+      let left=name, hit=0;
+      for(const x of words){
+        if(left.includes(x)){left=left.replace(x,'|');hit++;}
+        else if(!addr.includes(x.replace(/(?:특별자치도|특별시|광역시)$/,'').replace(/(강원|경기|제주)도$/,'$1')))return null;
+      }
+      if(!hit)return null;
+      const head=left.split('|')[0];                               /* 이름 앞에 모르는 말이 붙으면 다른 곳("하율이네"할머니댁) */
+      if(head&&!addr.includes(head))return null;
+      return {r,exact:false};
+    }).filter(Boolean);
+    const full=ok.filter(x=>x.exact&&!x.part), top=Math.max(0,...ok.map(x=>x.part||0));
+    const exact=full.length?full:ok.filter(x=>x.part&&x.part===top), pool=(exact.length?exact:ok).map(x=>x.r);
+    const tail=/주차장|정류장|충전소|주유소|교차로|삼거리|사거리|출구|화장실/;
+    if(o.title){                                                   /* 제목은 장소가 아닐 수 있어 여행 지역 밖이면 이름이 길고 똑같을 때만 */
+      if(!pool.length)return null;
+      const near=String(o.region||'').split(/[\s,·/]+/).map(alias).filter(x=>x.length>=2);
+      if(!near.some(x=>alias(pool[0].addr).includes(x))&&!(exact.length&&alias(pool[0].name).length>=5))return null;
+    }
+    if(!exact.length&&addrHit)return addrHit;                     /* "강릉"·"주문진"처럼 지역 이름이면 그 지역 가운데 */
+    const main=tail.test(q)?pool:(pool.filter(r=>!tail.test(r.name)).length?pool.filter(r=>!tail.test(r.name)):pool);
+    if(main.length){
+      const far=main.some(r=>Math.abs(r.lat-main[0].lat)>.25||Math.abs(r.lng-main[0].lng)>.3);
+      if(!far)return main[0];
+      const near=String(o.region||'').split(/[\s,·/]+/).map(alias).filter(x=>x.length>=2);
+      const here=main.filter(r=>near.some(x=>alias(r.addr).includes(x)));   /* 이름이 같은 곳이 여러 지역에 있으면 여행 지역 것만 */
+      return exact.length&&here.length?here[0]:null;               /* 가게 이름만 적어 지점이 여럿이면 고르지 않습니다 */
+    }
+    return addrHit||null;
+  }
+  return { isOwnPlace, matchPlace, titlePlace, pickScene, transportKind, firstPlaceKind, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
 });

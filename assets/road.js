@@ -135,9 +135,9 @@ expandAllDays=function(on){
 selDay=function(i){viewAll=false;curDay=i;openRows={};openDays={};renderDetail();};
 selAll=function(){viewAll=true;openRows={};openDays={};renderDetail();};
 function legHTML(a,b,ds){
-  if(!a||!b||!a.place||!b.place||a.place===b.place)return '';
+  const from=placeOf(a),to=placeOf(b); if(!from||!to||from===to)return '';
   const gap=Math.round((dObj(ds,b.time)-dObj(ds,a.time))/60000);
-  return `<div class="leg hidden" data-from="${esc(a.place)}" data-to="${esc(b.place)}" data-name="${esc(b.title||'')}" data-gap="${gap}"></div>`;
+  return `<div class="leg hidden" data-from="${esc(from)}" data-to="${esc(to)}" data-name="${esc(b.title||'')}" data-gap="${gap}"></div>`;
 }
 function gapHTML(a,b,ds){
   if(!b)return '';const gap=Math.round((dObj(ds,b.time)-dObj(ds,a.time))/60000);
@@ -232,4 +232,59 @@ renderTrips=function(){
   box.innerHTML=`<div class="road">${verifyBar()}<div class="rail">${rows||msgStop('i-plus','예정된 여행이 없어요','여행지와 날짜만 고르면 함께 보는 일정이 생겨요.',txtBtn('i-plus','새 여행 만들기','openCreateTrip()'))}</div>
     <div class="todo">${txtBtn('i-camera','지난 여행 보기',"switchTab('history')")}${txtBtn('i-key','초대 링크로 참여하기','joinPrompt()')}</div></div>`;
   afterRender();
+};
+
+/* ── 추억 — 가장 최근 여행책이 맨 위, 지난 책은 아래 책꽂이에 (v12.6.0) ──
+   사진 올리기는 맨 위 책의 것만 다루고, 다른 여행의 사진은 그 여행책 마지막 장에서 올립니다. */
+let shelfAll=false;
+const SHELF_FIRST=6;
+/* "2026년 12월 2일–4일" · 달이나 해가 바뀌면 바뀐 것만 더 적습니다 */
+function bookDate(t){const [y,m,d]=t.start.split('-').map(Number),[Y,M,D]=t.end.split('-').map(Number);
+  return `${y}년 ${m}월 ${d}일`+(t.start===t.end?'':'–'+(Y!==y?Y+'년 ':'')+(Y!==y||M!==m?M+'월 ':'')+D+'일');}
+const bookMonth=t=>`${+t.start.slice(0,4)}년 ${+t.start.slice(5,7)}월`;
+function bookCover(o){return `<button class="bk ${o.photo?'pic':''}" style="background-image:${o.art}" onclick="${o.action}"><span class="t"><span class="d">${o.date}</span><span class="n">${o.name}</span><span class="s">${o.sub}</span></span><span class="go">${o.btn}</span></button>`;}
+const tripBook=(t,btn,action)=>bookCover({photo:!!(t.cover&&t.cover.u),art:coverArt(t),date:bookDate(t),name:esc(t.place||t.title),sub:t.place?esc(t.title):'',btn,action});
+function shelfHTML(rest){
+  const one=t=>`<button onclick="openAlbum('${jt(t.id)}')"><span class="bk sm ${t.cover&&t.cover.u?'pic':''}" style="background-image:${coverArt(t)}"></span><span class="cap"><b>${esc(t.title)}</b><em>${bookMonth(t)}</em></span></button>`;
+  if(rest.length===1)return `<div class="shelf one">${one(rest[0])}</div>`;
+  if(!shelfAll||rest.length<=SHELF_FIRST)return `<div class="shelf">${rest.slice(0,SHELF_FIRST).map(one).join('')}</div>${rest.length>SHELF_FIRST?txtBtn('',`${rest.length-SHELF_FIRST}권 더 보기`,'shelfAll=true;renderHistory()'):''}`;
+  const years=[...new Set(rest.map(t=>t.start.slice(0,4)))];
+  return years.map(y=>`<h4>${y}년</h4><div class="shelf">${rest.filter(t=>t.start.slice(0,4)===y).map(one).join('')}</div>`).join('')+'<p class="fin">다녀온 여행은 여기까지예요</p>';
+}
+function stampSection(done,max){
+  const list=earnedStamps(), got=list.filter(s=>s.got), fresh=stampFresh(list);
+  if(fresh.length)stampJust=fresh.map(s=>s.id);
+  const spots=done.reduce((a,t)=>a+(t.days||[]).reduce((b,d)=>b+(d.items||[]).filter(i=>i.cat==='plan'||i.cat==='ticket').length,0),0);
+  const late=got.slice().sort((a,b)=>(stampJust.includes(b.id)-stampJust.includes(a.id))||((b.when||{}).start||'').localeCompare((a.when||{}).start||'')).slice(0,max);
+  const news=got.filter(s=>stampJust.includes(s.id));
+  return `<section class="sec stamps"><div class="hd"><h3>여행 스탬프</h3>${txtBtn('','모두 보기','openAllStamps()')}</div>
+    <p>여행 ${done.length}번${spots?`, ${spots}곳`:''}을 다녀와 ${got.length?`${got.length}개를 모았어요.`:'첫 스탬프를 기다리고 있어요.'}</p>
+    ${late.length?`<div class="st">${late.map(s=>`<button style="--sink:${STAMP_INK[s.ink]||STAMP_INK.ink};--rot:0deg" onclick="openStamp('${s.id}')"><i class="${fresh.includes(s)?'hit':''}">${svg(s.icon)}</i>${esc(s.name)}</button>`).join('')}</div>`:''}
+    ${news.length?`<p class="news">${news.length===1?`‘${esc(news[0].name)}’ 스탬프를 받았어요`:`새 스탬프 ${news.length}개를 받았어요`}</p>`:''}</section>`;
+}
+let stampJust=[];
+function photoSection(t){
+  const ph=photoList(t), inItems=allItemPhotos(t).length;
+  return `<section class="sec photos"><div class="hd"><h3>사진</h3><label class="txt" for="memFile">${svg('i-plus')}사진 올리기</label></div>
+    <input type="file" id="memFile" accept="image/*" multiple hidden onchange="addMemPhotos(event)">
+    <p>한 사람이 ${PHOTO_PER_PERSON}장까지, 함께 간 사람에게도 보여요.${inItems?` 일정에 붙인 사진 ${inItems}장은 여행책에 있어요.`:''}</p>
+    ${ph.length?`<div class="ph">${ph.map((p,i)=>`<button aria-label="사진 ${i+1} 크게 보기${photoWho(p)?', '+esc(photoWho(p)):''}" style="background-image:url('${photoThumb(p)}')" onclick="openPhotoView(${i})"></button>`).join('')}</div>`:''}
+    ${memStorage(t)}</section>`;
+}
+renderHistory=function(){
+  const box=$('history');
+  if(!TRIPS_READY&&!TRIPS.length){box.innerHTML=loadingCard('','history');return;}
+  const done=doneTrips();
+  if(!done.length){
+    const t=sortTrips(TRIPS.filter(x=>ddayOf(x)!=='종료'))[0], key=seasonScene(), c=(isDark()&&ROAD_SKY_DARK[key])||ROAD_SKY[key];
+    const book=t?tripBook(t,'일정 보기',`openTrip('${jt(t.id)}')`)
+      :bookCover({art:`url('${sceneSrc(key).split('#')[0]}'), linear-gradient(${c[0]},${c[1]})`,date:'아직 비어 있어요',name:'첫 여행책',sub:'다녀온 여행이 한 권씩 꽂혀요',btn:'첫 여행 만들기',action:'openCreateTrip()'});
+    box.innerHTML=`<div class="road mb solo"><div class="l">${book}</div><div class="r"><section class="sec"><h3>${t?'다녀오면 첫 여행책이 돼요':'다녀오면 여행책이 돼요'}</h3><p>일정과 사진이 날짜별로 한 장씩 담겨요.</p></section></div></div>`;
+    return;
+  }
+  const top=done[0], rest=done.slice(1); memTripId=top.id;
+  box.innerHTML=`<div class="road mb ${rest.length?'':'solo'}"><div class="l">${tripBook(top,'여행책 펼치기',`openAlbum('${jt(top.id)}')`)}${rest.length?photoSection(top):''}</div>
+    <div class="r">${rest.length?`<section class="sec"><div class="hd"><h3>지난 여행책</h3></div>${shelfHTML(rest)}</section>`:photoSection(top)}${stampSection(done,rest.length?4:8)}
+    <div class="two">${txtBtn('i-copy','지난 여행 복제하기','openClone()')}${txtBtn('i-compass','다녀온 곳 추천하기','openRecCompose()')}</div></div></div>`;
+  watchTripPhotos(top.id);
 };

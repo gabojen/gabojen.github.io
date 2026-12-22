@@ -307,3 +307,37 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 
 /* 태블릿 폭에서도 추억 표지가 납작하게 잘리지 않게 */
 @media screen and (min-width:760px) and (max-width:899px){#history .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}#history .grid>.album,#history .grid:has(> :only-child)>.album{grid-column:auto;height:auto;aspect-ratio:19/10;max-width:440px}#history .album{background-position:center 66%}}
+
+/* ── 추억 탭: 여행책 맨 위 (v12.6.0) ── */
+#history .mb{color:var(--ink);padding-bottom:28px}
+.mb .bk{position:relative;display:block;width:100%;aspect-ratio:7/8;overflow:hidden;padding:0;border:0;border-radius:4px 16px 16px 4px;background-color:var(--navbg);background-size:cover;background-position:left bottom;color:var(--ink);text-align:left;cursor:pointer;font-family:inherit}
+.mb .bk::before{content:"";position:absolute;inset:0 auto 0 0;width:12px;background:rgba(42,27,22,.14);border-right:1px solid rgba(255,255,255,.35)}
+.mb .bk::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none}
+.mb .bk .t{padding:0;margin:0;position:absolute;z-index:1;left:28px;right:20px;top:18px}.mb .bk .t>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.mb .bk .d{font-size:14px;line-height:20px;font-weight:500}.mb .bk .n{font-size:34px;line-height:1.2;font-weight:800;letter-spacing:-.05em;margin-top:2px}.mb .bk .s{font-size:17px;line-height:1.4;font-weight:500;margin-top:4px}
+.mb .bk .go{position:absolute;z-index:1;right:16px;bottom:16px;height:52px;line-height:52px;padding:0 24px;border-radius:99px;background:var(--ink);color:var(--paper);font-size:17px;font-weight:800}
+.mb .bk.pic{background-position:center;color:#fff}.mb .bk.pic:not(.sm)::before{width:100%;border:0;background:linear-gradient(90deg,rgba(42,27,22,.3) 12px,transparent 12px),linear-gradient(rgba(42,27,22,.78),rgba(42,27,22,.62) 38%,rgba(42,27,22,.08) 66%)}.mb .bk.pic::after{box-shadow:none}
+.mb .sec{margin-top:28px}.mb h3{font-size:22px;font-weight:800;line-height:1.35}.mb h4{margin:18px 0 0;font-size:17px;font-weight:800}
+.mb .hd{margin:0;padding:0;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}.mb .sec p{margin:0;font-size:14px;line-height:21px;color:var(--muted)}.mb .sec>h3+p{margin-top:4px}.mb label.txt{cursor:pointer}
+.mb .shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px;margin-top:4px}.mb .shelf>button{display:block;align-self:start;min-width:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;font-family:inherit;cursor:pointer}
+.mb .bk.sm{aspect-ratio:4/5;border-radius:3px 12px 12px 3px}.mb .bk.sm::before{width:8px}.mb .cap{display:block}
+.mb .cap b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:10px;font-size:17px;line-height:23px;font-weight:800;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}.mb .cap em{display:block;font-style:normal;font-size:14px;line-height:20px;font-weight:500;color:var(--muted)}
+.mb .shelf.one{grid-template-columns:1fr}.mb .shelf.one>button{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;width:100%}.mb .shelf.one .cap b{margin-top:0}
+.mb .sec .fin{margin-top:18px}
+.mb .ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.mb .ph button{aspect-ratio:1;padding:0;border:0;border-radius:12px;background:var(--navbg) center/cover;cursor:pointer}
+.mb .st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;margin-top:12px}.mb .st button{display:grid;justify-items:center;align-content:start;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:500 14px/18px var(--font-body);text-align:center;word-break:keep-all;cursor:pointer}
+.mb .st i{width:60px;height:60px;border-radius:50%;border:2px solid var(--sink);color:var(--sink);display:grid;place-items:center}.mb .st svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9}.mb .st i.hit{animation:stampin .55s cubic-bezier(.2,.9,.3,1.3) both}html.dark .mb .st button{--sink2:color-mix(in srgb,var(--sink) 48%,#fff)}html.dark .mb .st i{border-color:var(--sink2);color:var(--sink2)}.mb .sec .news{margin-top:10px;color:var(--ink);font-weight:800}
+.mb .two{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+@media(min-width:481px) and (max-width:759px){#history .mb{max-width:480px;margin:0 auto}}
+@media(min-width:760px){#history .mb{display:grid;grid-template-columns:clamp(280px,42%,400px) minmax(0,1fr);gap:0 40px;align-items:start;max-width:none}.mb .r>.sec:first-child{margin-top:0}.mb .shelf:not(.one){grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media(prefers-reduced-motion:reduce){.mb .st i.hit{animation:none}}
+
+/* ── 장소: 위치를 모르는 곳 한 줄, 후보와 주소 적기 (v12.6.0) ── */
+.nomap{display:flex;align-items:center;gap:14px;min-height:44px;font-size:14px;color:var(--muted)}.nomap button,.pnote button{min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:800 14px/1.4 var(--font-body);white-space:nowrap;cursor:pointer}
+.nomap.fold{overflow:hidden;animation:nomapfold .24s ease-out}@keyframes nomapfold{from{height:var(--h);opacity:0}to{height:44px;opacity:1}}
+.psugg{margin:2px 0 8px;border:1.5px solid var(--line-2)}.psugg .ps{min-height:56px;gap:12px;padding:7px 14px;color:var(--ink)}.psugg .ps.own{background:var(--navbg)}.psugg .ps>svg{width:20px;height:20px;color:var(--ink)}.psugg .pn b{font-size:17px;line-height:23px;letter-spacing:-.02em}.psugg .pn em{font-size:14px;line-height:19px}
+.pnote{justify-content:space-between;gap:12px;min-height:44px;margin:0 2px 4px;font-size:14px;line-height:1.45}.pnote>svg{width:18px;height:18px}.pnote>svg+span{flex:1}.pnote b{color:var(--ink);font-weight:800}
+.paddr:not(:empty){margin-top:2px}.paddr p{margin:4px 2px 0;font-size:14px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.nomap.fold{animation:none}}
+html.dark .topbar.stuck{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(.input,select,textarea):focus-visible{outline:3px solid var(--brand)!important;outline-offset:1px}

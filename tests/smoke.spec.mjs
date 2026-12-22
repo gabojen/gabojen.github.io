@@ -494,3 +494,61 @@ test('바깥 주소(글꼴·지도·움직임)가 응답하지 않아도 로그�
   expect(after.ready).toBe(true); expect(after.diag).toBe('ok'); expect(after.done).toBe(2); expect(after.leg).toContain('까지 약');
   expect(errors).toEqual([]);
 });
+/* 카카오 검색을 흉내 냅니다: 이름이 비슷하면 엉뚱한 곳이라도 돌려주는 실제 동작 그대로 */
+const FAKE_KAKAO = () => {
+  const P = [['그랜드조선 부산', '부산 해운대구 중동 1405-16', 35.16, 129.16], ['해동용궁사', '부산 기장군 기장읍 시랑리 416', 35.19, 129.22], ['하율이네할머니댁', '경기 가평군 설악면', 37.68, 127.49], ['오죽헌', '강원 강릉시 죽헌동', 37.78, 128.88]];
+  const S = { OK: 'OK', ERROR: 'ERROR', ZERO_RESULT: 'ZERO' }; const sq = s => s.replace(/\s/g, '');
+  window.kakao = { maps: { load: f => f(), LatLng: function () {}, Marker: function () {}, Map: function () {}, services: { Status: S,
+    Places: function () { this.keywordSearch = (q, cb) => { const d = P.filter(x => sq(x[0]).includes(sq(q)) || sq(q).includes(sq(x[0]))).map(x => ({ place_name: x[0], address_name: x[1], road_address_name: '', category_name: '여행 > 장소', y: x[2], x: x[3] })); cb(d, d.length ? S.OK : S.ZERO_RESULT); }; },
+    Geocoder: function () { this.addressSearch = (q, cb) => { const ok = /로 \d+$/.test(q); cb(ok ? [{ address_name: q, y: 35.17, x: 129.17 }] : [], ok ? S.OK : S.ZERO_RESULT); }; } } } };
+  kakaoReady = true;
+};
+test('장소: 제목만 적어도 지도가 나오고, 우리만 아는 곳은 틀린 지도 대신 주소를 적게 한다 (v12.6.0)', async ({ page }) => {
+  const t = TRIP('t1', '부산 여행', '2099-01-09', '2099-01-10', [ITEM('a', 'stay', '10:00', '조선호텔 그랜드조선 부산'), ITEM('b', 'plan', '13:00', '점심'), { ...ITEM('c', 'plan', '15:00', '할머니댁 들르기', '할머니댁'), map: true }, ITEM('d', 'plan', '18:00', '해동용궁사')], { place: '부산 해운대' });
+  const errors = await boot(page, { trips: [t] });
+  await page.evaluate(FAKE_KAKAO); await page.evaluate(() => { openTrip('t1'); selDay(0); }); await wait(page, 900);
+  const maps = () => page.evaluate(() => [...document.querySelectorAll('#detail .map[data-done]')].map(m => m.dataset.place));
+  expect(await maps()).toEqual(['그랜드조선 부산', '해동용궁사']);
+  expect(await page.locator('#detail .nomap').count(), '점심과 할머니댁').toBe(2);
+  expect(await page.evaluate(() => TRIPS[0].days[0].items[0].place), '찾은 이름은 저장하지 않음').toBe('');
+  await page.locator('#detail .nomap button').last().click(); await wait(page, 900);
+  await expect(page.locator('.psugg .own')).toContainText('그대로 쓰기');
+  await page.locator('.psugg .own').click(); await page.locator('.pnote button').click();
+  await page.locator('.paddr input').fill('해운대구 해운대로 264'); await wait(page, 700);
+  await expect(page.locator('.pnote')).toContainText('주소를 찾았어요');
+  await page.locator('.paddr input').fill(''); await wait(page, 200);
+  await page.locator('.paddr input').fill('해운대구 해운대로 264'); await wait(page, 600);
+  await page.locator('#eDone button, #eDone').first().click(); await wait(page, 2600);
+  await page.evaluate(() => { TRIPS = [window.__saved.at(-1)]; rerender(); }); await wait(page, 700);   // 서버가 돌려준 것처럼
+  const saved = await page.evaluate(() => TRIPS[0].days[0].items.find(i => i._id === 'c'));
+  expect(saved.addr).toBe('해운대구 해운대로 264'); expect(saved.geo).toBeUndefined();
+  expect(await maps()).toContain('할머니댁');
+  await page.evaluate(() => openAddItem(0)); await page.locator('#aMore summary').click();
+  await page.locator('#aPlace').fill('오죽헌'); await wait(page, 800);
+  expect(await page.locator('.psugg .own').count(), '확실한 이름이면 그대로 쓰기를 권하지 않음').toBe(0);
+  await page.locator('.psugg .ps').first().click(); await wait(page, 300);
+  await expect(page.locator('.pnote')).toContainText('오죽헌');
+  expect(errors).toEqual([]);
+});
+test('추억: 최근 여행책이 맨 위, 지난 책은 아래. 다른 여행의 사진은 그 여행책에서 올라간다 (v12.6.0)', async ({ page }) => {
+  const old = (id, title, ym) => TRIP(id, title, ym + '-02', ym + '-03', [ITEM(id + 'a', 'plan', '10:00', '해변')]);
+  const all = ['2020-01', '2020-03', '2020-05', '2020-07', '2020-09', '2021-01', '2021-03', '2021-05', '2021-07'].map((m, i) => old('p' + i, '여행 ' + i, m));
+  const errors = await boot(page, { trips: all });
+  await page.evaluate(() => switchTab('history')); await wait(page, 500);
+  const h = page.locator('#history');
+  expect(await h.evaluate(e => e.querySelector('.mb .l').firstElementChild.className)).toContain('bk');
+  await expect(h.locator('.l .bk')).toContainText('여행 8'); await expect(h.locator('.l .bk')).toContainText('2021년 7월 2일–3일');
+  expect(await h.locator('.shelf > button').count()).toBe(6);
+  await h.getByText('2권 더 보기').click(); expect(await h.locator('.shelf > button').count()).toBe(8); await expect(h).toContainText('다녀온 여행은 여기까지예요');
+  expect(await h.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  for (const x of await h.locator('.hd h3').all()) expect(Math.abs((await x.boundingBox()).x - (await h.locator('.l .bk').boundingBox()).x), '구역 제목은 책과 같은 줄').toBeLessThan(2);
+  await page.evaluate(() => openAlbum('p2')); await wait(page, 400);
+  expect(await page.evaluate(() => memTrip().id), '여행책에서 올리면 그 여행에').toBe('p2');
+  expect(await page.locator('#album #bookFile').count()).toBe(1);
+  await page.evaluate(() => { switchTab('history'); }); await wait(page, 300);
+  expect(await page.evaluate(() => memTrip().id)).toBe('p8');
+  await page.evaluate(() => { TRIPS = []; TRIPS_READY = true; renderHistory(); });
+  await expect(h).toContainText('첫 여행 만들기');
+  expect(errors).toEqual([]);
+});
+

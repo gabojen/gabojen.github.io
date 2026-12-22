@@ -1085,7 +1085,10 @@ function rerender(){const cur=document.querySelector('.screen.active');if(!cur)r
   else if(id==='report')renderReport();
   else if(id==='apply')renderApply();}     /* 보고서 화면에서 사진을 올리면 바로 반영되게 */
 // 화면을 그린 뒤에는 항상 지도를 실제 지도로 채웁니다
-function afterRender(){setTimeout(()=>{
+function afterRender(){setTimeout(async()=>{
+  /* 장소 칸이 빈 일정은 제목으로 먼저 찾아 보고, 새로 알게 된 것이 있으면 한 번만 다시 그립니다 */
+  const seen=document.querySelector('.screen.active'), tr=trip(curTrip);
+  if(seen&&(seen.id==='detail'||seen.id==='album')&&tr&&await resolveTitles((tr.days||[]).flatMap(d=>d.items||[]))&&curTrip===tr.id&&document.querySelector('.screen.active')===seen){rerender();return;}
   if(typeof mountMaps==='function')mountMaps();
   if(typeof mountLegs==='function')mountLegs();
   if(typeof mountRouteMap==='function')mountRouteMap();
@@ -1143,66 +1146,76 @@ function mapDiagText(){
   if(d==='noservices')return '장소 검색 기능을 불러오지 못했습니다.';
   return '지도를 불러오지 못했습니다.';}
 // 타임라인용 지도 썸네일 (렌더 후 mountMaps()가 실제 지도로 교체)
-function mapThumb(place){const id='km'+(++mapSeq);
-  return `<div class="map" id="${id}" data-place="${esc(place)}" onclick="event.stopPropagation();openMap('${TravelCore.jsText(place)}')">
+/* 위치를 모르는 곳은 빈 지도 대신 한 줄로 (v12.6.0) */
+function noMapRow(id){return `<span>위치를 아직 몰라요</span>${id?`<button type="button" onclick="event.stopPropagation();fixPlace('${TravelCore.jsText(id)}')">위치 정하기</button>`:''}`;}
+function fixPlace(id){openEditItem(id);const i=$('ePlace');if(i){i.focus({preventScroll:true});i.scrollIntoView({block:'center'});i.dispatchEvent(new Event('input'));}}
+function mapThumb(place,item){const id='km'+(++mapSeq);
+  if(placeUnknown(place))return `<div class="nomap">${noMapRow(item)}</div>`;
+  return `<div class="map" id="${id}" data-place="${esc(place)}" data-item="${esc(item||'')}" onclick="event.stopPropagation();openMap('${TravelCore.jsText(place)}')">
     ${mapPlaceholder(place)}<div class="lbl">${svg('i-pin')} <span>${esc(place)}</span></div>
     <button class="go" aria-label="${esc(place)} 길찾기" onclick="event.stopPropagation();kakaoRoute('${TravelCore.jsText(place)}')">길찾기</button></div>`;}
 /* ══ 장소 고르기 ══════════════════════════════════════════
    예전에는 입력한 글자로 카카오 검색 '1등'을 몰래 썼습니다. "강원도 봉평"의 1등이 휘닉스 평창이면
    지도·거리가 그리로 갑니다. 이제 입력하는 동안 후보를 보여 주고, 고른 장소의 좌표를
    좌표는 저장하지 않고(카카오 이용정책) 이번 접속 동안 메모리에만 둡니다. 다음에 열면 그 이름으로 다시 검색합니다. */
-function searchPlaces(q){return new Promise(res=>{
-  if(!q||q.length<2||!kakaoReady)return res([]);
-  try{
-    new kakao.maps.services.Places().keywordSearch(q,(data,status)=>{
-      if(status!==kakao.maps.services.Status.OK||!data)return res([]);
-      res(data.slice(0,6).map(d=>({name:d.place_name,addr:d.road_address_name||d.address_name||'',
-        cat:(d.category_name||'').split('>').pop().trim(),lat:+d.y,lng:+d.x})));
-    },{size:6});
-  }catch(e){res([]);}
-});}
-/* 입력칸 아래에 후보 목록을 붙입니다. inputId 의 칸에 data-geo 로 고른 좌표를 남깁니다 */
-function attachPlacePicker(inputId){
-  const inp=document.getElementById(inputId); if(!inp||inp.dataset.picker)return;
-  inp.dataset.picker='1';
+/* 입력칸 아래에 후보 목록을 붙입니다. 확실히 맞는 곳이 없으면 '이 이름 그대로 쓰기'가 맨 위에 나오고, 원하면 주소를 적어 지도를 켭니다.
+   칸의 상태는 inp._pl = {pick:고른 후보, picked:예전에 골라 둔 이름인지, addr:직접 적은 주소, touched:이번에 손댔는지} */
+function attachPlacePicker(inputId,item){
+  const inp=document.getElementById(inputId); if(!inp||inp._pl)return;
+  const st=inp._pl={pick:null,picked:!!(item&&item.picked),addr:(item&&item.addr)||'',touched:false};
   const box=document.createElement('div'); box.className='psugg'; inp.insertAdjacentElement('afterend',box);
-  const note=document.createElement('div'); note.className='pnote'; box.insertAdjacentElement('afterend',note);
-  let timer=null, seq=0;
-  const showNote=function(){
-    const g=inp.dataset.geo?JSON.parse(inp.dataset.geo):null;
-    note.innerHTML=g?`${svg('i-pin')}<span><b>${esc(g.name)}</b>${g.addr?' · '+esc(g.addr):''}</span>`
-                    :(inp.value.trim()?`${svg('i-info')}<span>목록에서 고르면 지도 위치가 정확해져요</span>`:'');
-  };
-  const render=function(list){
-    if(!list.length){box.innerHTML='';box.classList.remove('on');return;}
-    box.innerHTML=list.map((r,i)=>`<button type="button" class="ps" data-i="${i}">${svg('i-pin')}
-      <span class="pn"><b>${esc(r.name)}</b><em>${esc(r.addr)}${r.cat?' · '+esc(r.cat):''}</em></span></button>`).join('');
+  const adr=document.createElement('div'); adr.className='paddr'; box.insertAdjacentElement('afterend',adr);
+  const note=document.createElement('div'); note.className='pnote'; note.setAttribute('aria-live','polite'); adr.insertAdjacentElement('afterend',note);
+  let timer=null, atimer=null, seq=0, aseq=0;
+  const region=()=>(trip(curTrip)||{}).place||'';
+  const say=(text,btn,fn)=>{note.innerHTML=text?`<span>${text}</span>${btn?`<button type="button">${btn}</button>`:''}`:'';if(text&&btn)note.querySelector('button').onclick=fn;};
+  const shut=()=>{box.innerHTML='';box.classList.remove('on');};
+  const nameOnly=()=>say('이름만 적어 둘게요','주소 적기',()=>openAddr(true));
+  const openAddr=focus=>{
+    adr.innerHTML=`<input class="input" type="text" aria-label="주소" placeholder="예: 평창군 봉평면 기풍로 160" autocomplete="off" maxlength="200"><p>함께 가는 사람에게도 보여요</p>`;
+    const a=adr.querySelector('input'); a.value=st.addr; if(focus)a.focus();
+    const clear=()=>{st.addr='';st.touched=true;aseq++;clearTimeout(atimer);adr.innerHTML='';nameOnly();};
+    const check=()=>{clearTimeout(atimer);const my=++aseq,q=st.addr;
+      if(q.length<2||!kakaoReady){say(q?'주소를 적어 둘게요':'','주소 지우기',clear);return;}
+      atimer=setTimeout(async()=>{const x=await placeLookup(q,{region:region(),picked:true});if(my!==aseq||!inp.isConnected)return;
+        say(x.match?'주소를 찾았어요. 지도에 표시할게요':x.failed?'지금은 주소를 확인하지 못했어요. 적어 둘게요':'이 주소는 찾지 못했어요. 도로 이름과 번호를 확인해 주세요','주소 지우기',clear);},400);};
+    a.addEventListener('input',()=>{st.addr=a.value.trim();st.touched=true;check();});
+    check();};
+  const choose=async r=>{
+    inp.value=r.name; Object.assign(st,{pick:r,picked:true,addr:'',touched:true}); seq++; clearTimeout(timer); shut(); adr.innerHTML='';
+    geoCache[r.name]={name:r.name,addr:r.addr,lat:r.lat,lng:r.lng}; geoSig[r.name]='pick';   /* 지도·거리 계산이 바로 이 위치를 쓰게 */
+    note.innerHTML=`${svg('i-pin')}<span><b>${esc(r.name)}</b>${r.addr?' '+esc(r.addr):''}</span>`;
+    /* 좌표는 저장하지 않으므로 다음에는 이름으로 다시 찾습니다. 그때 같은 곳이 안 나올 이름이면 미리 알려 줍니다 */
+    const my=seq,x=await placeLookup(r.name,{region:region(),picked:true});
+    if(my===seq&&inp.isConnected&&!x.failed&&(!x.match||haversine(x.match,r)>1))say('이름이 같은 곳이 여럿이에요. 주소를 적어 두면 확실해요','주소 적기',()=>openAddr(true));};
+  const render=(q,x)=>{
+    const list=x.list.slice(0,x.match?4:3), own=!x.match&&!x.failed;
+    if(!list.length&&!own){shut();return;}
+    box.innerHTML=(own?`<button type="button" class="ps own">${svg('i-edit')}<span class="pn"><b>‘${esc(q)}’ 그대로 쓰기</b><em>지도 없이 이름만 적어요</em></span></button>`:'')
+      +list.map((r,i)=>`<button type="button" class="ps" data-i="${i}">${svg('i-pin')}<span class="pn"><b>${esc(r.name)}</b><em>${esc([r.addr,r.cat].filter(Boolean).join(', '))}</em></span></button>`).join('');
     box.classList.add('on');
-    box.querySelectorAll('.ps').forEach(b=>b.addEventListener('click',function(){
-      const r=list[+this.dataset.i];
-      inp.value=r.name; inp.dataset.geo=JSON.stringify(r);
-      geoCache[r.name]=r;                       /* 지도·거리 계산이 바로 이 좌표를 쓰게 */
-      box.innerHTML=''; box.classList.remove('on'); showNote();
-    }));
-  };
+    const o=box.querySelector('.own'); if(o)o.onclick=()=>{seq++;st.touched=true;shut();nameOnly();};
+    box.querySelectorAll('.ps[data-i]').forEach(b=>b.onclick=()=>choose(list[+b.dataset.i]));};
   inp.addEventListener('input',function(){
-    delete inp.dataset.geo;                     /* 글자를 바꾸면 고른 좌표는 무효 */
-    showNote();
-    clearTimeout(timer); const q=inp.value.trim(); const my=++seq;
-    if(q.length<2){render([]);return;}
-    timer=setTimeout(function(){ searchPlaces(q).then(list=>{ if(my===seq)render(list); }); },320);
+    const q=inp.value.trim(), same=item&&q===(item.place||'').trim(), known=q?placeNote(q):{addr:'',picked:false};
+    Object.assign(st,{pick:null,picked:same?!!item.picked:false,addr:same?(item.addr||''):known.addr,touched:true});
+    clearTimeout(timer); clearTimeout(atimer); aseq++; const my=++seq; adr.innerHTML=''; say('');
+    if(st.addr){shut();openAddr(false);return;}                /* 전에 주소를 적어 둔 이름이면 그 주소를 그대로 */
+    if(q.length<2||!kakaoReady){shut();return;}
+    timer=setTimeout(function(){ placeLookup(q,{region:region()}).then(x=>{ if(my===seq&&inp.isConnected)render(q,x); }); },320);
   });
-  showNote();
+  if(st.addr)openAddr(false);
+  else if(item&&!item.place&&placeOf(item)){const g=geoCache[placeOf(item)];if(g)note.innerHTML=`${svg('i-pin')}<span>제목으로 찾은 곳: <b>${esc(g.name)}</b></span>`;}
+  else if(item&&item.place){const g=geoCache[item.place.trim()];if(g)note.innerHTML=`${svg('i-pin')}<span><b>${esc(g.name)}</b>${g.addr?' '+esc(g.addr):''}</span>`;else if(placeUnknown(item.place))nameOnly();}
 }
-/* 저장할 때: 고른 좌표가 있으면 일정에 붙이고, 없으면(직접 쓴 글자) 예전처럼 둡니다 */
-function takeGeo(inputId,it){
-  /* 2026-09-30: 카카오 로컬 API 이용정책(검색 결과 저장 금지)에 따라 좌표를 일정에 저장하지 않습니다.
-     고른 장소의 '정확한 이름'만 place 에 남기고, 좌표는 이번 접속 동안 메모리(geoCache)에만 둡니다.
-     다음에 열 때는 그 이름으로 다시 검색하므로 지도·거리는 그대로 맞습니다. 예전에 저장된 geo 는 지웁니다. */
-  const inp=document.getElementById(inputId); if(!inp)return;
-  const g=inp.dataset.geo?JSON.parse(inp.dataset.geo):null;
-  if(g&&g.lat&&g.name)geoCache[g.name]={lat:g.lat,lng:g.lng,name:g.name,addr:g.addr||''};
-  delete it.geo;
+/* 저장할 때: 직접 적은 주소(it.addr)와 '목록에서 골랐음'(it.picked)만 일정에 남깁니다.
+   카카오 로컬 API 이용정책(검색 결과 저장 금지)에 따라 카카오가 돌려준 좌표와 주소는 저장하지 않습니다(2026-09-30). */
+function takeGeo(inputId,it,t){
+  const inp=document.getElementById(inputId), st=inp&&inp._pl; if(!st||!st.touched)return;
+  const place=(it.place||'').trim(), set=x=>{if(st.addr&&place)x.addr=st.addr;else delete x.addr;if(st.picked&&!st.addr&&place)x.picked=true;else delete x.picked;};
+  set(it);
+  /* 한 여행 안에서 같은 이름은 같은 곳이므로 주소도 함께 맞춥니다 */
+  if(place)((t||{}).days||[]).forEach(d=>(d.items||[]).forEach(x=>{if(x!==it&&(x.place||'').trim()===place)set(x);}));
 }
 /* 여행을 불러오면 저장된 좌표를 캐시에 미리 넣어 둡니다 — 다시 검색하지 않도록 */
 function seedGeoCache(trips){
@@ -1210,22 +1223,59 @@ function seedGeoCache(trips){
      다음 저장 때 서버에서도 빠집니다(firebase.js 가 저장 직전에 제거). */
   (trips||[]).forEach(t=>(t.days||[]).forEach(d=>(d.items||[]).forEach(i=>{ if(i&&i.geo)delete i.geo; })));
 }
-// 장소 이름 → 좌표 (키워드 검색 → 실패 시 주소 검색)
-function geocode(place){return new Promise(res=>{
-  if(!place)return res(null);
-  if(geoCache[place]!==undefined)return res(geoCache[place]);
-  if(!kakaoReady)return res(null);
-  const ps=new kakao.maps.services.Places();
-  ps.keywordSearch(place,(data,status)=>{
-    if(status===kakao.maps.services.Status.OK&&data&&data[0]){
-      const d=data[0];const p={lat:+d.y,lng:+d.x,name:d.place_name,addr:d.road_address_name||d.address_name};
-      geoCache[place]=p;return res(p);}
-    const gc=new kakao.maps.services.Geocoder();
-    gc.addressSearch(place,(d2,s2)=>{
-      if(s2===kakao.maps.services.Status.OK&&d2&&d2[0]){
-        const p={lat:+d2[0].y,lng:+d2[0].x,name:place,addr:d2[0].address_name};geoCache[place]=p;return res(p);}
-      geoCache[place]=null;res(null);});
+/* 장소 이름 → 위치.  v12.6.0: 이름이 확실히 맞을 때만 받아들입니다(TravelCore.matchPlace).
+   일정에 직접 적어 둔 주소(it.addr)가 있으면 그 주소로 찾고, 후보 목록에서 고른 이름(it.picked)은 '할머니집' 같은 가게 이름이어도 찾습니다.
+   주소는 이용자가 적은 글자라 일정에 저장하지만, 카카오가 돌려준 좌표와 주소는 저장하지 않습니다. */
+const geoSig={};
+function placeNote(place){
+  const find=t=>{let hit=null;for(const d of ((t||{}).days||[]))for(const i of (d.items||[]))if((i.place||'').trim()===place){if(i.addr)return {addr:String(i.addr).trim(),picked:false};hit={addr:'',picked:!!(i.picked||(hit&&hit.picked))};}return hit;};
+  const here=find(trip(curTrip)); if(here)return here;          /* 지금 보는 여행에 적힌 것이 먼저 */
+  for(const t of TRIPS){const o=find(t);if(o&&(o.addr||o.picked))return o;}
+  return {addr:'',picked:false};
+}
+/* 검색은 여기 한 곳에서만: match = 확실히 맞는 곳(없으면 null), list = 후보, failed = 검색이 잠깐 실패 */
+function placeLookup(q,opt){return new Promise(res=>{
+  const S=kakao.maps.services; let failed=false;
+  const run=(fn,cb)=>{try{fn((d,s)=>{if(s===S.Status.ERROR)failed=true;cb(s===S.Status.OK&&d?d:[]);});}catch(e){failed=true;cb([]);}};
+  run(cb=>new S.Geocoder().addressSearch(q,cb),a=>{
+    const hit=a[0]?{name:q,addr:a[0].address_name,lat:+a[0].y,lng:+a[0].x}:null;
+    run(cb=>new S.Places().keywordSearch(q,cb),k=>{
+      const list=k.map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name||'',cat:(x.category_name||'').split('>').pop().trim(),lat:+x.y,lng:+x.x,all:[x.address_name,x.road_address_name].filter(Boolean).join(' ')}));
+      const m=TravelCore.matchPlace(q,list.map((x,n)=>({n,name:x.name,addr:x.all,lat:x.lat,lng:x.lng})),hit,opt);
+      res({match:m&&m.n!==undefined?list[m.n]:m,list,failed});
+    });
   });});}
+const placeSig=(place,note)=>[note.addr,note.picked?1:0,(trip(curTrip)||{}).place||''].join('|');
+async function geocode(place){
+  place=String(place||'').trim(); if(!place)return null;
+  const note=placeNote(place), sig=placeSig(place,note);
+  if(geoCache[place]!==undefined&&(geoSig[place]===sig||(geoSig[place]==='pick'&&!note.addr)))return geoCache[place];
+  if(!kakaoReady)return null;
+  const {match,failed}=await placeLookup(note.addr||place,{region:(trip(curTrip)||{}).place||'',picked:note.picked||!!note.addr});
+  if(!match&&failed)return null;                               /* 검색이 잠깐 실패한 것은 '모름'으로 굳히지 않습니다 */
+  geoSig[place]=sig;
+  return geoCache[place]=match?{name:note.addr?place:match.name,addr:match.addr,lat:match.lat,lng:match.lng}:null;}
+/* 장소 칸을 비워 두어도 제목이 장소 이름이면 그곳으로 봅니다 (v12.6.0, Leo "일정을 추가했는데 지도는 따로 지정해야 하나요?").
+   확실할 때만 쓰고, 일정에는 저장하지 않습니다. titleGeo: 여행 지역|제목 → 찾은 이름, 없으면 '' */
+const titleGeo={}, PLACE_CATS=['stay','rentcar','ticket','plan'];
+const titleKey=i=>((trip(curTrip)||{}).place||'')+'|'+i.title;
+const wantsPlace=i=>!!i&&!(i.place||'').trim()&&PLACE_CATS.indexOf(i.cat)>=0;
+function placeOf(i){return (i&&i.place||'').trim()||(wantsPlace(i)&&titleGeo[titleKey(i)])||'';}
+async function resolveTitles(items){
+  if(!kakaoReady)return false; let found=false;
+  const todo=(items||[]).filter(i=>wantsPlace(i)&&titleGeo[titleKey(i)]===undefined);
+  await Promise.all([...new Map(todo.map(i=>[titleKey(i),i])).values()].slice(0,30).map(async i=>{
+    const key=titleKey(i), q=TravelCore.titlePlace(i.title); if(!q){titleGeo[key]='';return;}
+    const {match,failed}=await placeLookup(q,{region:(trip(curTrip)||{}).place||'',title:true});
+    if(!match&&failed)return;
+    if(match){geoCache[match.name]={name:match.name,addr:match.addr,lat:match.lat,lng:match.lng};geoSig[match.name]='pick';found=true;}
+    titleGeo[key]=match?match.name:'';}));
+  return found||todo.some(i=>titleGeo[titleKey(i)]==='');}
+/* 위치를 모르는 곳으로 이미 정해졌는지 — 지도 자리를 처음부터 한 줄로 그리기 위해 */
+function placeUnknown(place){
+  const p=String(place||'').trim(), note=placeNote(p);
+  if(geoCache[p]!==undefined&&(geoSig[p]===placeSig(p,note)||geoSig[p]==='pick'))return geoCache[p]===null;
+  return !note.addr&&!note.picked&&TravelCore.isOwnPlace(p);}
 // 화면에 있는 지도 자리들을 실제 지도로 채우기
 async function mountMaps(){
   if(!kakaoReady)return;
@@ -1234,7 +1284,9 @@ async function mountMaps(){
     el.setAttribute('data-done','1');
     const place=el.getAttribute('data-place');
     const p=await geocode(place);
-    if(!p)continue;                              // 못 찾으면 대체 그림 유지
+    if(!p){                                      // 모르는 곳으로 정해졌으면 한 줄로 접고, 검색이 실패한 것이면 대체 그림 유지
+      if(placeUnknown(place)&&el.isConnected){const row=document.createElement('div');row.className='nomap fold';row.style.setProperty('--h',el.offsetHeight+'px');row.innerHTML=noMapRow(el.dataset.item);el.replaceWith(row);}
+      continue;}
     const lbl=el.querySelector('.lbl'), go=el.querySelector('.go');
     el.innerHTML='';                             // SVG 제거
     const box=document.createElement('div');box.style.cssText='position:absolute;inset:0';
@@ -1425,7 +1477,7 @@ async function mountLegs(){
 function itemExtra(i){
   const cc=(i.comments&&i.comments.length)||0;
   return `<div class="xd" onclick="event.stopPropagation()">
-      ${i.map?mapThumb(i.place):''}
+      ${i.map?mapThumb(i.place,i._id):!wantsPlace(i)?'':placeOf(i)?mapThumb(placeOf(i),i._id):titleGeo[titleKey(i)]===''?`<div class="nomap">${noMapRow(i._id)}</div>`:''}
       ${voucherButton(i)}
       ${i.qr?`<button class="btn ghost sm" style="margin-top:10px" onclick="openQR('${TravelCore.jsText(i.title)}')">${svg('i-ticket','ic')} 이용권 확인</button>`:''}
       ${canHavePhotos(i.cat)?itemPhotoStrip(i):''}
@@ -3683,7 +3735,7 @@ function openAddItem(dayIdx){const t=trip(curTrip);if(!t||!t.days.length){toast(
     <label class="fld">분류</label>${catPicker('aCat','plan')}
     <div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1.5;min-width:0"><label class="fld">날짜</label><select class="input" id="aDay">${dayOpts}</select></div><div style="flex:1;min-width:0"><label class="fld">시간</label><input class="input" id="aTime" type="time" lang="ko-KR" value="${nextSlot(t,dayIdx)}"></div></div>
     <details class="more" id="aMore"><summary>${svg('i-pin','ic')} 장소·메모 더 적기</summary>
-      <label class="fld">장소</label><input class="input" id="aPlace" placeholder="예: 봉평 오일장" autocomplete="off" maxlength="200">
+      <label class="fld">장소</label><input class="input" id="aPlace" placeholder="예: 오죽헌, 할머니댁" autocomplete="off" maxlength="200">
       <label class="fld">메모</label><input class="input" id="aSub" placeholder="예약번호·인원 등" maxlength="6000"></details>
     ${doneBtn('aDone','saveAddItem()','추가하기')}`);
   attachPlacePicker('aPlace');
@@ -3691,7 +3743,7 @@ function openAddItem(dayIdx){const t=trip(curTrip);if(!t||!t.days.length){toast(
 async function saveAddItem(){const t=trip(curTrip);const title=$('aTitle').value.trim();if(!title){toast('제목을 입력해 주세요.');return;}
   const di=parseInt($('aDay').value)||0;const place=$('aPlace').value.trim();
   const obj={_id:uid(),cat:$('aCat').value,time:$('aTime').value||"09:00",title,place,sub:$('aSub').value.trim(),by:ME.name,createdBy:ME.uid,comments:[],map:!!place};
-  takeGeo('aPlace',obj);
+  takeGeo('aPlace',obj,t);
   const f=findDup(t,obj.cat,t.days[di].date,obj.time,obj.title,'',obj);
   if(f){confirmDupOne(t,di,obj,f);return;}
   if(doneBusy('aDone'))return;
@@ -3722,15 +3774,14 @@ function openEditItem(id){const f=itemById(id);if(!f)return;const it=f.it;const 
       <div style="flex:1.4;min-width:0"><label class="fld">날짜(Day)</label><select class="input" id="eDay">${dayOpts}</select></div>
       <div style="flex:1;min-width:0"><label class="fld">시간</label><input class="input" id="eTime" type="time" lang="ko-KR" value="${esc(it.time)}"></div></div>
     <label class="fld">제목</label><input class="input" id="eTitle" value="${esc(it.title)}">
-    <label class="fld">장소</label><input class="input" id="ePlace" value="${esc(it.place||'')}" autocomplete="off"
-      ${(geoCache[it.place]&&geoCache[it.place].lat)?`data-geo='${esc(JSON.stringify({name:geoCache[it.place].name||it.place,addr:geoCache[it.place].addr||'',lat:geoCache[it.place].lat,lng:geoCache[it.place].lng}))}'`:''}>
+    <label class="fld">장소</label><input class="input" id="ePlace" value="${esc(it.place||'')}" autocomplete="off" maxlength="200">
     <label class="fld">메모</label><input class="input" id="eSub" value="${esc(it.sub||'')}">
     ${doneBtn('eDone',"saveEditItem('"+id+"')",'저장')}`);
-  attachPlacePicker('ePlace');}
+  attachPlacePicker('ePlace',it);}
 async function saveEditItem(id){const t=window.__editTripDraft;if(!t)return;const d=t.days.find(d=>d.items.some(i=>i._id===id));if(!d)return;const f={d,it:d.items.find(i=>i._id===id)},it=f.it;
   it.cat=$('eCat').value;it.time=$('eTime').value||it.time;it.title=$('eTitle').value.trim()||it.title;
   it.place=$('ePlace').value.trim();it.sub=$('eSub').value.trim();it.map=!!it.place;
-  takeGeo('ePlace',it);
+  takeGeo('ePlace',it,t);
   /* 날짜가 바뀌었으면 그 날로 옮깁니다 */
   const newIdx=parseInt(($('eDay')||{}).value);
   const oldIdx=(t&&t.days)?t.days.findIndex(d=>d.date===f.d.date):-1;
@@ -4135,7 +4186,8 @@ function openAlbumTripPhoto(i){
     <button class="ibtn" onclick="closeOv()" aria-label="닫기">${svg('i-x','ic')}</button></div>
     <img src="${photoSrc(p)}" alt="여행 기록 사진" style="width:100%;border-radius:14px">
     ${p.by?`<p class="muted small" style="margin:8px 2px 0">${esc(photoWho(p)||p.by)} 올린 사진</p>`:''}
-    ${coverBtn(t,p,`setTripCover(trip('${t.id}'),photoList(trip('${t.id}'))[${i}])`)}`);
+    ${coverBtn(t,p,`setTripCover(trip('${t.id}'),photoList(trip('${t.id}'))[${i}])`)}
+    ${ddayOf(t)==='종료'&&canDeletePhoto(p)?`<button class="btn ghost sm" style="margin-top:10px;color:#B3202E" onclick="memTripId='${t.id}';delMemPhoto(${i})">${svg('i-trash','ic')} 이 사진 삭제</button>`:''}`);
 }
 /* 이 여행의 사진을 날짜별로 모읍니다 (일정에 붙인 사진 + 여행 전체 사진) */
 function albumPhotosByDate(t){
@@ -4171,7 +4223,7 @@ function tripRoute(t){
   const out=[];
   (t&&t.days||[]).forEach((d,di)=>{
     (d.items||[]).slice().sort((a,b)=>a.time.localeCompare(b.time)).forEach(it=>{
-      const q=(it.place||'').trim(); if(!q)return;
+      const q=placeOf(it); if(!q)return;
       if(ROUTE_CATS.indexOf(it.cat)<0)return;
       const last=out[out.length-1];
       if(last&&last.q===q)return;                 // 같은 곳이 이어지면 한 번만
@@ -4260,7 +4312,7 @@ async function mountRouteMap(){
       return `<div class="rmrow${has?'':' off'}">
         <span class="no">${has?n:'–'}</span>
         <span class="tx"><b>${esc(tidyTitle(pp.title,20))}</b>
-          <i>${esc(pp.q)}${has?'':' · 지도에서 못 찾음'}</i></span>
+          <i>${esc(pp.q)}${has?'':' · 위치를 몰라 거리에서 뺐어요'}</i></span>
         <span class="km">${leg||''}</span></div>`;
     }).join('');
     info.innerHTML=`<div class="rmstat">
@@ -4272,7 +4324,7 @@ async function mountRouteMap(){
       <div class="rmlist">${rows}</div>
       <p class="muted small" style="margin:10px 2px 0;line-height:1.6">
         오른쪽 숫자는 <b>앞 장소에서 여기까지</b>의 직선거리예요. 실제 이동거리와는 차이가 있어요.
-        ${miss?`<br>주소를 못 찾은 곳 ${miss}곳은 거리 계산에서 뺐어요.`:''}
+        ${miss?`<br>위치를 모르는 곳 ${miss}곳은 거리 계산에서 뺐어요.`:''}
         <br>지도는 손가락으로 <b>확대·이동</b>할 수 있어요.</p>`;
   }
   /* 요약 숫자가 0에서 올라갑니다 */
@@ -4285,6 +4337,7 @@ async function mountRouteMap(){
 }
 function renderAlbum(){
   const t=trip(albumTrip); if(!t){switchTab('history');return;}
+  const over=ddayOf(t)==='종료'; if(over)memTripId=t.id;         /* 이 책에서 올리고 지우는 사진은 이 여행의 것 */
   const byDate=albumPhotosByDate(t), st=albumStats(t);
   const pages=[];
 
@@ -4360,6 +4413,9 @@ function renderAlbum(){
       <div class="mosaic">${wallAll.map(x=>
         `<div onclick="${x.it?`openTrailPhoto('${TravelCore.jsText(x.it._id)}',${x.pi})`:`openAlbumTripPhoto(${x.pi})`}"
            style="background-image:url('${photoThumb(x.ph)}')"></div>`).join('')}</div>`:''}
+    ${over?`<label class="btn ghost sm" style="cursor:pointer;margin-top:16px" for="bookFile">${svg('i-plus','ic')} 사진 올리기</label>
+    <input type="file" id="bookFile" accept="image/*" multiple style="display:none" onchange="addMemPhotos(event)">
+    <p class="muted small" style="margin:6px 2px 0;color:var(--muted)">한 사람이 ${PHOTO_PER_PERSON}장까지, 함께 간 사람에게도 보여요.</p>${memStorage(t)}`:''}
     <button class="btn brand sm" style="margin-top:16px" onclick="exportTripBook()">
       ${svg('i-file','ic')} 여행책 PDF로 저장하기</button>
     <button class="btn ghost sm" style="margin-top:8px" onclick="openTrip('${t.id}')">
@@ -5339,6 +5395,15 @@ function noteStorageFallback(){
   _stToldOnce=true;
   setTimeout(()=>toast('사진 보관소가 꺼져 있어 작게 저장했어요. 여행당 30장쯤이 한계예요.'),1400);
 }
+/* 저장공간 안내 — 추억 탭과 여행책이 함께 씁니다 */
+function memStorage(t){if(!t)return '';const usage=usagePct(t);return photoRoomNote(t)+(()=>{const emb=embeddedPhotoSpots(t).length;
+      if(!emb)return '';
+      return `<div class="gauge${usage>=80?' warn':''}"><i style="width:${usage}%"></i></div>
+      <p class="muted small" style="margin:5px 2px 0">저장공간 ${usage}% 사용${usage>=80?' · 거의 찼어요':''}
+        <br>예전에 올린 사진 <b>${emb}장</b>이 여행 데이터 안에 들어 있어요.</p>
+      <button class="btn ghost sm" style="margin-top:9px" onclick="migratePhotosOut()">
+        ${svg('i-camera','ic')} 사진을 밖으로 옮겨 자리 비우기</button>
+      <p class="muted small" style="margin:6px 2px 0">화질은 그대로예요. 자리만 옮깁니다.</p>`;})();}
 function photoBlock(){
   const t=memTrip();
   const done=doneTrips();
@@ -5353,7 +5418,6 @@ function photoBlock(){
   for(let i=0;i<ph.length;i++)
     g+=`<div class="album" style="height:110px;background:url('${photoThumb(ph[i])}') center/cover" onclick="openPhotoView(${i})">${
         photoWho(ph[i])?`<span class="who">${esc(photoWho(ph[i]))}</span>`:''}</div>`;
-  const usage=usagePct(t);
   /* 일정마다 붙여 둔 사진('그날의 기록')은 여행책의 날짜 장에 이미 날짜별로 들어 있습니다.
      2026-09-19: 추억 화면에 같은 사진을 한 번 더 펼치지 않고, 여행책으로 안내만 합니다.
      (여행이 여러 개일 때 화면이 길어지고, 같은 사진이 두 곳에 보이는 문제) */
@@ -5365,15 +5429,7 @@ function photoBlock(){
     <input type="file" id="memFile" accept="image/*" multiple style="display:none" onchange="addMemPhotos(event)">
     <p class="muted small" style="margin:8px 2px 0">사진은 작게 줄여 저장돼요. <b>한 사람이 ${PHOTO_PER_PERSON}장까지</b> 올릴 수 있고,
       올린 사진은 같이 여행한 사람들에게도 보여요.${ph.length?` (모두 ${ph.length}장 · 내가 올린 ${myPh}장)`:''}</p>
-    ${photoRoomNote(t)}
-    ${t?(()=>{const emb=embeddedPhotoSpots(t).length;
-      if(!emb)return '';
-      return `<div class="gauge${usage>=80?' warn':''}"><i style="width:${usage}%"></i></div>
-      <p class="muted small" style="margin:5px 2px 0">저장공간 ${usage}% 사용${usage>=80?' · 거의 찼어요':''}
-        <br>예전에 올린 사진 <b>${emb}장</b>이 여행 데이터 안에 들어 있어요.</p>
-      <button class="btn ghost sm" style="margin-top:9px" onclick="migratePhotosOut()">
-        ${svg('i-camera','ic')} 사진을 밖으로 옮겨 자리 비우기</button>
-      <p class="muted small" style="margin:6px 2px 0">화질은 그대로예요. 자리만 옮깁니다.</p>`;})():''}
+    ${memStorage(t)}
     ${trailBlock}`;}
 /* 추억 화면에서 일정 사진을 눌렀을 때 — 그 여행을 보고 있는 상태로 맞춰 준 뒤 크게 보여 줍니다 */
 function openTrailPhoto(id,k){const t=memTrip(); if(t){curTrip=t.id;watchTripPhotos(t.id);} openItemPhoto(id,k);}
@@ -5444,7 +5500,7 @@ async function doClone(){
   const days=daysBetween(start,(function(){const d=dObj(start);d.setDate(d.getDate()+span-1);
     return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);})());
   const nd=days.map((dt,i)=>({date:dt,items:((src.days&&src.days[i]&&src.days[i].items)||[]).map(x=>({
-    _id:uid(),cat:x.cat,time:x.time,title:x.title,place:x.place,sub:'',by:ME.name,createdBy:ME.uid,comments:[],map:x.map}))}));
+    _id:uid(),cat:x.cat,time:x.time,title:x.title,place:x.place,...(x.addr?{addr:x.addr}:{}),...(x.picked?{picked:true}:{}),sub:'',by:ME.name,createdBy:ME.uid,comments:[],map:x.map}))}));
   const t={id:tripId(),title,place:src.place,groupType:src.groupType,hasStudent:src.hasStudent,status:'active',
     start,end:days[days.length-1],members:[memberRec()],
     memberUids:[ME.uid],days:nd,pack:(src.pack||[]).map(p=>({title:p.title,sub:p.sub,done:false})),proposals:[],owner:ME.uid};
@@ -6481,7 +6537,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.5.3 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.6.0 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');
