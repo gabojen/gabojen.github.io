@@ -66,7 +66,7 @@ function coverScene(t){
   const hay=`${t.place||""} ${t.title||""}`;
   /* 2026-12-22: '산'·'들'·'섬' 한 글자는 울산·군산·'친구들'까지 걸려서 뺐고, 못 알아본 곳은 아무 풍경이나 고르지 않고 들판으로 둡니다 */
   for(const [scene,words] of SCENE_WORDS){ if(words.some(w=>w.length>1&&hay.includes(w))) return scene; }
-  return TravelCore.firstPlaceKind(t.place||"",false)==="mount"?"mount":"field";
+  return TravelCore.isMountPlace(t.place||"")?"mount":"field";
 }
 /* --- 풍경 조각들 --- 모두 400×260 좌표계, 지평선은 y=160 부근.
    카드의 납작한 띠는 이 그림의 중간(하늘 아래~물 위)만 잘라 쓰고,
@@ -1256,7 +1256,7 @@ async function geocode(place){
   if(!match&&failed)return null;                               /* 검색이 잠깐 실패한 것은 '모름'으로 굳히지 않습니다 */
   geoSig[place]=sig;
   return geoCache[place]=match?{name:note.addr?place:match.name,addr:match.addr,lat:match.lat,lng:match.lng}:null;}
-/* 장소 칸을 비워 두어도 제목이 장소 이름이면 그곳으로 봅니다 (v12.6.0, Leo "일정을 추가했는데 지도는 따로 지정해야 하나요?").
+/* 장소 칸을 비워 두어도 제목이 장소 이름이면 그곳으로 봅니다 (v12.6.0, "일정을 추가했는데 지도는 따로 지정해야 하나요?").
    확실할 때만 쓰고, 일정에는 저장하지 않습니다. titleGeo: 여행 지역|제목 → 찾은 이름, 없으면 '' */
 const titleGeo={}, PLACE_CATS=['stay','rentcar','ticket','plan'];
 const titleKey=i=>((trip(curTrip)||{}).place||'')+'|'+i.title;
@@ -2807,7 +2807,7 @@ function prepImage(file){return new Promise(function(res,rej){
   img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('이미지를 열 수 없습니다'));};
   img.src=url;});}
 
-/* AI 가 모르는 값을 '출발지 미상' 처럼 말로 채워 오는 일이 있어, 그런 말은 빈 칸으로 둡니다 (2026-12-22 Leo 사진) */
+/* AI 가 모르는 값을 '출발지 미상' 처럼 말로 채워 오는 일이 있어, 그런 말은 빈 칸으로 둡니다 (2026-12-22 사진) */
 function aiKnown(v){v=String(v==null?'':v).trim();
   return /^(\S{1,6}\s*)?(미상|미정|불명|알\s?수\s?없음|정보\s?없음|확인\s?필요|해당\s?없음)$|^(없음|unknown|n\/?a|null|none|undefined|-+)$/i.test(v)?'':v;}
 function aiToSegs(j){
@@ -3249,7 +3249,7 @@ const PENDING_ADD=new Map();
 function keepPending(){PENDING_ADD.forEach(function(p,id){const t=trip(p.trip),d=t&&(t.days||[]).find(x=>x.date===p.date);
   if(!d||(t.days||[]).some(x=>(x.items||[]).some(i=>i._id===id)))return;
   d.items=(d.items||[]).concat([p.obj]).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));});}
-/* 2026-12-22 Leo: "사진 분석 후 일정을 추가했는데 등록이 늦다" — 서버 응답을 기다리지 않고 바로 일정에 보여 주고,
+/* 2026-12-22: "사진 분석 후 일정을 추가했는데 등록이 늦다" — 서버 응답을 기다리지 않고 바로 일정에 보여 주고,
    저장 결과는 메뉴바 위 띠로 알립니다. 실패해도 일정을 지우지 않고 '아직 저장 안 됨' 표시와 [다시 저장]을 보여 줍니다. */
 async function commitPlan(t,list){
   if(!list.length){closeOv();toast('새로 저장할 항목이 없어요');afterItemsSaved();return true;}
@@ -6298,7 +6298,7 @@ function setupZoomReset(){
 }
 let tt;function toast(m){const e=$('toast');e.textContent=m;
   if(typeof axClear==='function')axClear(e);      // 이전 흔적부터 지우고 시작
-  e.classList.add('show');          /* 2026-12-21: 튀어 오름(axToast) 제거 — 제자리 페이드로 통일(Leo 11-17 기준표) */
+  e.classList.add('show');          /* 2026-12-21: 튀어 오름(axToast) 제거 — 제자리 페이드로 통일(11-17 기준표) */
   clearTimeout(tt);
   tt=setTimeout(function(){
     if(typeof axClear==='function')axClear(e);    // 흔적을 지워야 CSS 로 사라집니다
@@ -6682,7 +6682,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.8.0 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.9.0 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

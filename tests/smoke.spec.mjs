@@ -445,13 +445,13 @@ test('표지: 사진이 없는 여행은 홈과 같은 풍경 그림, 올린 사
   const r = await page.evaluate(() => { TRIPS[0].place = '강릉'; const a = coverArt(TRIPS[0]); applyTheme('dark'); const d = coverArt(TRIPS[0]); applyTheme('light'); TRIPS[0].cover = { key: 'k', u: 'covers/sea1.webp' }; return { key: tripScene(TRIPS[0]), a, d, own: coverArt(TRIPS[0]) }; });
   expect(r.a).toContain(`assets/scenes/${r.key}.svg`); expect(r.d).toContain(`${r.key}-dark.svg`); expect(r.own.startsWith("url('covers/sea1.webp')")).toBe(true);
 });
-test('풍경: 고장이 다르면 그림이 다르고, 같은 고장이 또 나오면 보이는 자리가 다르다 (v12.8.0)', async ({ page }) => {
+test('풍경: 고장이 다르면 그림이 다르고, 같은 고장이 또 나오면 보이는 자리가 다르다 (v12.9.0)', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const T = (id, place, start, end) => ({ ...TRIP(id, place + ' 여행', start, end, []), place });
-  await boot(page, { trips: [T('a', '제주', '2099-01-02', '2099-01-03'), T('b', '부산 해운대', '2099-01-10', '2099-01-12'), T('c', '여수', '2099-01-20', '2099-01-21'), T('d', '강릉', '2099-01-25', '2099-01-26'), T('e', '경주', '2099-02-01', '2099-02-02'), T('f', '제주', '2099-02-10', '2099-02-12'), T('g', '제주 서귀포', '2099-02-20', '2099-02-22')] });
+  await boot(page, { trips: [T('a', '제주', '2099-01-02', '2099-01-03'), T('b', '부산 해운대', '2099-01-10', '2099-01-12'), T('c', '여수', '2099-01-20', '2099-01-21'), T('d', '강릉', '2099-01-25', '2099-01-26'), T('e', '경주', '2099-02-01', '2099-02-02'), T('f', '제주', '2099-02-10', '2099-02-12'), T('g', '제주 서귀포', '2099-02-20', '2099-02-22'), T('h', '속초', '2099-02-23', '2099-02-24'), T('i', '춘천', '2099-02-25', '2099-02-26'), T('j', '대전', '2099-02-27', '2099-02-28')] });
   await page.evaluate(() => switchTab('trips')); await wait(page, 300);
   const L = await page.locator('#trips .photo').evaluateAll(a => a.map(e => { const c = getComputedStyle(e); return [/scenes\/([a-z-]+)\.svg/.exec(c.backgroundImage)[1], c.backgroundSize.split(',')[0], c.backgroundPosition.split(',')[0], c.transform].join(' '); }));
-  expect(L.length).toBe(7); expect(new Set(L).size, L.join(' / ')).toBe(7); expect(new Set(L.slice(0, 5).map(x => x.split(' ')[0])).size).toBe(5);
+  expect(L.length).toBe(10); expect(new Set(L).size, L.join(' / ')).toBe(10); expect(new Set(L.map(x => x.split(' ')[0])).size).toBe(8);
   for (const k of await page.evaluate(() => TRIPS.map(tripScene))) expect(await page.evaluate(k => !!(ROAD_SKY[k] && ROAD_SKY_DARK[k]), k), k).toBe(true);
   expect(errors).toEqual([]);
 });
@@ -567,7 +567,7 @@ test('추억: 최근 여행책이 맨 위, 지난 책은 아래. 다른 여행�
   expect(errors).toEqual([]);
 });
 
-/* 아이폰은 모양을 지정하지 않은 날짜·시간·선택 칸을 제멋대로 넓고 높게 그립니다(30px 넘침·겹침, 2026-12-22 Leo 사진).
+/* 아이폰은 모양을 지정하지 않은 날짜·시간·선택 칸을 제멋대로 넓고 높게 그립니다(30px 넘침·겹침, 2026-12-22 사진).
    크롬에서는 멀쩡해 보이므로, '기본 모양을 껐는지'와 크기를 함께 잽니다. */
 test('입력칸: 모든 입력 화면에서 칸 높이가 같고, 넘치거나 겹치지 않는다 (v12.6.1)', async ({ page }) => {
   const errors = await boot(page, { trips: [TRIP('t1', '여행', '2099-01-09', '2099-01-10', [ITEM('a', 'plan', '10:00', '산책')]), TRIP('t2', '지난 여행', '2020-01-09', '2020-01-10', [ITEM('b', 'plan', '10:00', '바다')], { status: 'done' })] });

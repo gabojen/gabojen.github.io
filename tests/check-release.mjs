@@ -56,7 +56,7 @@ for (const f of ['offline.html', 'assets/brand.svg', 'assets/brand-tab.svg', 'fa
   if (!existsSync(path.join(root, f))) bad(`배포에 필요한 파일이 없습니다: ${f}`);
 
 /* 5-2. 풍경 그림 — 규칙이 고를 수 있는 그림이 밝은 화면·어두운 화면·짧은 그림까지 모두 있는가 (하나라도 빠지면 홈이 빈 하늘로 나옵니다) */
-for (const k of ['sea-winter', 'sea-summer', 'mount-autumn', 'seoul-spring', 'abroad', 'hills-spring', 'hills-summer', 'hills-autumn', 'hills-winter', 'jeju-winter', 'jeju-summer', 'busan-winter', 'busan-summer', 'south-winter', 'south-summer', 'heritage'])
+for (const k of ['sea-winter', 'sea-summer', 'mount-autumn', 'seoul-spring', 'abroad', 'hills-spring', 'hills-summer', 'hills-autumn', 'hills-winter', 'jeju-winter', 'jeju-summer', 'busan-winter', 'busan-summer', 'south-winter', 'south-summer', 'heritage', 'gangneung-winter', 'gangneung-summer', 'sokcho-winter', 'sokcho-summer', 'lake', 'city'])
   for (const x of ['', '-strip', '-dark', '-strip-dark']) if (!existsSync(path.join(root, 'assets/scenes', k + x + '.svg'))) bad(`풍경 그림이 없습니다: assets/scenes/${k + x}.svg`);
 
 /* 6. 비밀값이 섞여 들어오지 않았는가 (서버 비밀키·개인 토큰 형태) */

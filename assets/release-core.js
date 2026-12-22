@@ -260,19 +260,26 @@
     /* 고장마다 그림이 따로 있습니다 (v12.8.0) */
     jeju:['제주','서귀포','한라산','오름','협재','월정','애월','함덕','중문','표선','우도','마라도','성산일출봉','성산읍'],
     busan:['부산','해운대','광안리','광안대교','송정해수욕장','기장'],
-    south:['여수','통영','거제','남해','완도','진도','신안','목포','고흥','거문도','홍도','외도','한려수도','보길도','청산도'],
-    heritage:['경주','전주','안동','공주','부여','하회마을','한옥마을','불국사'],
-    sea:['강릉','속초','양양','동해','삼척','울진','영덕','포항','서해','태안','안면도','보령','대천','변산','울릉','독도','강화도','을왕리','경포','바다','해변','해수욕','바닷가','등대','크루즈','선유도'],
-    mount:['설악','지리산','태백','계룡산','북한산','소백산','덕유산','오대산','치악산','내장산','등산','둘레길','트레킹','숲','계곡','캠핑','글램핑','차박','수목원','휴양림','가평','양평','인제','정선','평창']
+    south:['여수','통영','거제','남해','완도','진도','신안','목포','고흥','거문도','홍도','외도','한려수도','보길도','청산도','경남 고성','고성 공룡','상족암'],
+    heritage:['경주','전주','안동','공주','부여','하회마을','한옥마을','불국사','수원화성','수원 화성','화성행궁'],
+    gangneung:['강릉','정동진','경포','주문진','안목해변','오죽헌'],
+    sokcho:['속초','양양','고성','울산바위','낙산사','낙산해','하조대','죽도해변','화진포','아바이마을'],
+    lake:['춘천','충주','제천','단양','화천','양구','남이섬','청평','소양강','의림지','청풍호','대청호','두물머리','가평','양평'],
+    sea:['동해','삼척','울진','영덕','포항','서해','태안','안면도','보령','대천','변산','울릉','독도','강화도','을왕리','바다','해변','해수욕','바닷가','등대','크루즈','선유도'],
+    mount:['설악','지리산','태백','계룡산','북한산','소백산','덕유산','오대산','치악산','내장산','등산','둘레길','트레킹','숲','계곡','캠핑','글램핑','차박','수목원','휴양림','인제','정선','평창']
   };
+  /* 내륙 큰 도시 — 산·바다·다른 고장 이름이 함께 있으면('대구 팔공산') 그쪽이 먼저입니다 */
+  const CITY_WORDS = ['대전','대구','광주','청주','천안','세종','울산','수원','원주','창원','구미','진주'];
+  /* 고장 이름처럼 보이지만 아닌 낱말은 찾기 전에 지웁니다 */
+  const NOT_TOWN = /대구(탕|전|찜|뽈)|생대구|천안문|세종(문화|대|호텔)|홍제천|강화천문|원주민|구미호|상수원|[가-힣]+에서\s?출발/g;
   /* '산'으로 끝나지만 산이 아닌 고장 */
   const SAN_TOWNS = ['울산','군산','부산','안산','서산','논산','아산','익산','경산','양산','오산','용산','마산','예산','괴산','금산','일산','원산','둔산'];
   /* 제목은 사람 이름·말버릇이 섞여 있어 헷갈리는 낱말을 뺍니다 ('세부 일정', '테니스', '서울에서 출발') */
-  const TITLE_SKIP = ['서울','세부','니스','파리','로마','발리','오름','동해','인제','진도','외도','해외','우도','기장','공주','부여','중문','남해'];
+  const TITLE_SKIP = ['서울','세부','니스','파리','로마','발리','오름','동해','인제','진도','외도','해외','우도','기장','공주','부여','중문','남해','고성','대전','진주'];
   const season = ds => { const m=Number(String(ds||'').slice(5,7)); return !m||m===12||m<=2?'winter':m<=5?'spring':m<=8?'summer':'autumn'; };
-  function firstPlaceKind(value, isTitle) {
-    const s=String(value||''); let kind='', at=Infinity;
-    for (const [k,words] of Object.entries(SCENE_WORDS)) for (const w of words) {
+  function firstPlaceKind(value, isTitle, skip=[]) {
+    const s=String(value||'').replace(NOT_TOWN,' '); let kind='', at=Infinity;
+    for (const [k,words] of Object.entries(SCENE_WORDS)) if (!skip.includes(k)) for (const w of words) {
       if (isTitle && TITLE_SKIP.includes(w)) continue;
       const i=s.indexOf(w); if (i<0||i>=at) continue;
       if (w==='니스' && /[가-힣]/.test(s[i-1]||'')) continue;
@@ -281,15 +288,18 @@
     for (const m of s.matchAll(/[가-힣]{1,}산(?=$|[\s·,./()]|국립공원|에서|으로|에)/g)) {
       if (m.index<at && !SAN_TOWNS.some(t=>m[0].endsWith(t))) { if (isTitle&&/(우|예|정|계|생|재|유)산$/.test(m[0])) continue; kind='mount'; at=m.index; }
     }
+    if (!kind && CITY_WORDS.some(w=>s.includes(w) && !(isTitle&&TITLE_SKIP.includes(w)))) return 'city';
     return kind;
   }
+  /* 스탬프용 — 고장 이름이 앞에 있어도 산 이름이 있으면 산입니다('단양 소백산'). 풍경 그림이 늘어도 받은 스탬프가 바뀌지 않게 */
+  const isMountPlace = place => firstPlaceKind(place,false,['jeju','busan','south','heritage','gangneung','sokcho','lake'])==='mount';
   function pickScene(place, title, start) {
     const se=season(start), kind=firstPlaceKind(place,false)||firstPlaceKind(title,true);
     if (kind==='abroadSea') return 'sea-summer';
     if (kind==='abroad') return 'abroad';
     if (kind==='seoul') return 'seoul-spring';
-    if (kind==='heritage') return 'heritage';
-    if (['sea','jeju','busan','south'].includes(kind)) return kind+(se==='spring'||se==='summer'?'-summer':'-winter');
+    if (['heritage','lake','city'].includes(kind)) return kind;
+    if (['sea','jeju','busan','south','gangneung','sokcho'].includes(kind)) return kind+(se==='spring'||se==='summer'?'-summer':'-winter');
     if (kind==='mount' && se==='autumn') return 'mount-autumn';
     if (/스키|스노보드|설경|눈꽃|눈썰매/.test(String(place||'')+' '+String(title||''))) return 'hills-winter';
     return 'hills-'+se;
@@ -431,5 +441,5 @@
     }
     return addrHit||null;
   }
-  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, titlePlace, pickScene, transportKind, firstPlaceKind, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
 });

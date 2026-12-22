@@ -21,7 +21,13 @@ const ROAD_SKY={
   'busan-summer':['#74bcea','#cdebf5'],
   'south-winter':['#dfd4e6','#f8dcb0'],
   'south-summer':['#a5d2ea','#f6e8db'],
-  'heritage':['#bdd8d4','#eaedda']
+  'heritage':['#bdd8d4','#eaedda'],
+  'gangneung-winter':['#b3bfea','#efe6ea'],
+  'gangneung-summer':['#c3c6f2','#f3d9ea'],
+  'sokcho-winter':['#8fbfe6','#e3eef2'],
+  'sokcho-summer':['#ffb9a6','#ffe7bd'],
+  'lake':['#9dbbdc','#efe7df'],
+  'city':['#9fd0e0','#f4efcf']
 };
 const ROAD_SKY_DARK={
   'sea-winter':['#433131','#5a3b37'],
@@ -39,7 +45,13 @@ const ROAD_SKY_DARK={
   'busan-summer':['#172a48','#314a67'],
   'south-winter':['#2a2540','#5e414a'],
   'south-summer':['#1f2d44','#514b5c'],
-  'heritage':['#212e36','#47504d']
+  'heritage':['#212e36','#47504d'],
+  'gangneung-winter':['#2e2944','#5b4d5a'],
+  'gangneung-summer':['#2b2a48','#5e4a63'],
+  'sokcho-winter':['#2b303c','#51555d'],
+  'sokcho-summer':['#3c2734','#6d4642'],
+  'lake':['#2c303a','#53545c'],
+  'city':['#2b3334','#51594d']
 };
 const DAY_ORD=['첫째 날','둘째 날','셋째 날','넷째 날','다섯째 날','여섯째 날','일곱째 날','여덟째 날','아홉째 날','열째 날'];
 const dayOrd=i=>DAY_ORD[i]||(i+1)+'일째';
@@ -62,7 +74,7 @@ function tripScene(t){return TravelCore.pickScene(t.place,t.title,t.start);}
 function sceneViews(list){const n={},out={};
   for(const t of list){if(t.cover&&t.cover.u)continue;const k=tripScene(t);out[t.id]=(n[k]=(n[k]||0)+1)-1;}
   return t=>out[t.id]%6?` v${out[t.id]%6}`:'';}
-/* 직접 올린 사진이 없는 여행의 표지는 홈과 같은 풍경 그림 (2026-12-22 Leo 결정). 사진이 있으면 그 사진 그대로 */
+/* 직접 올린 사진이 없는 여행의 표지는 홈과 같은 풍경 그림 (2026-12-22 결정). 사진이 있으면 그 사진 그대로 */
 const photoCover=coverArt;
 coverArt=function(t,opt){
   if(!t||(t.cover&&t.cover.u&&!(opt&&opt.scenic)))return photoCover(t,opt);

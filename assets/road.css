@@ -194,7 +194,7 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 /* 지도를 못 불러온 자리에서는 가운데 안내에 장소 이름이 있으므로 이름표를 겹치지 않습니다 */
 .map:has(.tile) .lbl{display:none}
 
-/* ── 관리 메뉴 「여행만 앞으로」 (2026-12-22 Leo 확정) — 내 계정·여행 관리 ── */
+/* ── 관리 메뉴 「여행만 앞으로」 (2026-12-22 확정) — 내 계정·여행 관리 ── */
 .acct{--soft:#fff6ec;--seg:#efeae0;--segon:#fff;container-type:inline-size;text-align:left}html.dark .acct{--soft:#35271f;--seg:#1b1411;--segon:#4f3d33}
 .acct button{font-family:inherit;color:var(--ink);background:none;border:0;padding:0;text-align:left;cursor:pointer}
 .ac-me{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ac-av{width:56px;height:56px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:22px;font-weight:800;flex:none;background-size:cover;background-position:center}
@@ -341,7 +341,7 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 @media(prefers-reduced-motion:reduce){.nomap.fold{animation:none}}
 html.dark .topbar.stuck{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(.input,select,textarea):focus-visible{outline:3px solid var(--brand)!important;outline-offset:1px}
-/* ── 입력칸 한 벌 (2026-12-22, Leo 아이폰 사진) ──
+/* ── 입력칸 한 벌 (2026-12-22, 아이폰 사진) ──
    아이폰은 날짜·시간·선택 칸을 자기 방식(content-box·제멋대로 높이)으로 그려 30px 넘치고 서로 겹쳤습니다.
    기본 모양을 끄고(appearance:none) 글자 칸과 같은 높이·폭·테두리로 맞춥니다. 새 입력칸은 class="input" 만 붙이면 됩니다. */
 :is(input,select).input{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;height:48px;min-height:48px;margin:0 0 16px;padding:0 14px;border:1px solid var(--line-2);line-height:1.3;text-align:left}
@@ -415,6 +415,7 @@ body.kb-up :is(.sheet,#ocrOut)>:is(.btn.brand,.donebtn):last-child{position:rela
 #paste label.btn{font-size:17px}
 /* 같은 풍경이 한 목록에 또 나올 때 (v12.8.0) — 카드는 뒤집기·왼쪽·오른쪽 확대, 책은 책등이 있어 뒤집지 않고 크게 확대한 자리를 달리합니다 */
 .road .photo[style*="south-winter"]{background-position:center 76%}
+.road .photo:is([style*="gangneung"],[style*="sokcho"],[style*="scenes/lake"],[style*="scenes/city"]):not(.v1,.v2,.v3,.v4,.v5){background-position:center 68%}
 .road .photo.v1,.road .photo.v4,.road .photo.v5{transform:scaleX(-1)}
 .road .photo.v2,.road .photo.v4{background-size:150%;background-position:0 66%}.road .photo.v3,.road .photo.v5{background-size:150%;background-position:100% 66%}
 .mb .bk.sm.v1{background-size:auto 175%;background-position:0 74%}.mb .bk.sm.v2{background-size:auto 175%;background-position:100% 74%}
