@@ -411,6 +411,9 @@ test('지도 위 [길찾기]: 지도가 그려진 뒤에도 남아 있고, 한 �
   expect(await m.getAttribute('data-done')).toBe('1');
   const [l, g] = [await m.locator('.lbl').boundingBox(), await m.locator('.go').boundingBox()];
   expect(g.x - (l.x + l.width), '긴 장소 이름과 안 겹침').toBeGreaterThan(4); expect(g.height).toBeGreaterThanOrEqual(43.5);
+  const b = await m.boundingBox();
+  expect(b.y + b.height - (l.y + l.height), '왼쪽 아래 카카오 로고 자리를 비워 둔다 (v12.5.2)').toBeGreaterThan(30);
+  expect(b.x + b.width / 2 - (l.x + l.width), '긴 이름도 가운데 핀에 닿지 않는다').toBeGreaterThan(15);
   await m.locator('.go').click(); await wait(page, 200);
   expect(await page.evaluate(() => window.__routes.length)).toBe(1);
   expect(await page.locator('#bigMap').count()).toBe(0);

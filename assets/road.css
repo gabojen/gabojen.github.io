@@ -212,7 +212,8 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 @container(min-width:291px){.ac-me .wide{margin-left:68px}}
 
 /* ── 지도 위 [길찾기] ── */
-.map{height:120px;isolation:isolate}.map .lbl{z-index:3;left:8px;bottom:8px;max-width:calc(100% - 100px);font-size:14px;color:#2a1b16;min-height:32px}.map .lbl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.map .lbl svg{flex:none}
+.map{height:120px;isolation:isolate}/* 왼쪽 아래는 카카오 로고 자리라 비워 둡니다. 폭은 가운데 핀에 닿지 않는 만큼 */
+.map .lbl{z-index:3;left:8px;top:8px;bottom:auto;box-sizing:border-box;max-width:calc(50% - 29px);font-size:14px;color:#2a1b16;min-height:32px}.map .lbl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.map .lbl svg{display:none}
 .map .go{position:absolute;z-index:3;right:8px;bottom:8px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:#2a1b16;color:#fff;font:800 14px/1 var(--font-body);cursor:pointer}html.dark .map .go{background:#f7ece2;color:#1b1411}
 .map:has(.tile)>div:first-child{display:grid!important;grid-template-columns:auto 1fr;align-content:start;align-items:center;justify-items:start;gap:0 10px!important;padding:12px}.map:has(.tile) .tile{grid-row:span 2}
 .map:not(:has(.tile)) .go,html.dark .map:not(:has(.tile)) .go{background:#2a1b16;color:#fff} /* 카카오 지도는 어두운 화면에서도 밝아서 버튼은 늘 짙게 */
