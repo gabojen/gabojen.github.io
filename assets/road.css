@@ -341,3 +341,45 @@ html.dark .rp-dow span:first-child{color:#ff9d8f}html.dark .rp-dow span:last-chi
 @media(prefers-reduced-motion:reduce){.nomap.fold{animation:none}}
 html.dark .topbar.stuck{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 :is(.input,select,textarea):focus-visible{outline:3px solid var(--brand)!important;outline-offset:1px}
+/* ── 입력칸 한 벌 (2026-12-22, Leo 아이폰 사진) ──
+   아이폰은 날짜·시간·선택 칸을 자기 방식(content-box·제멋대로 높이)으로 그려 30px 넘치고 서로 겹쳤습니다.
+   기본 모양을 끄고(appearance:none) 글자 칸과 같은 높이·폭·테두리로 맞춥니다. 새 입력칸은 class="input" 만 붙이면 됩니다. */
+:is(input,select).input{-webkit-appearance:none;appearance:none;box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;height:48px;min-height:48px;margin:0 0 16px;padding:0 14px;border:1px solid var(--line-2);line-height:1.3;text-align:left}
+:is(#history,#go,#ovc,#paste,#apply,#report) select.input{font-size:16px}
+select.input{padding-right:38px;text-overflow:ellipsis;background-repeat:no-repeat;background-position:right 13px center;background-size:16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b5a50' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+html.dark select.input{background-color:var(--card);background-repeat:no-repeat;background-position:right 13px center;background-size:16px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9b8ac' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+/* 아이폰은 날짜·시간 칸이 block 이면 글자를 위쪽에 붙입니다. flex 로 두어야 가운데에 옵니다 (실제 아이폰 확인) */
+:is(input[type=date],input[type=time]).input.input{display:flex;align-items:center;padding:0 14px}
+input.input::-webkit-date-and-time-value{margin:0;min-height:1.3em;text-align:left}
+input.input::-webkit-datetime-edit{padding:0}
+.vrow .vdel{width:48px;height:48px;border-radius:12px}
+#ovc .row>.input+.btn{height:48px;min-height:48px;padding:0}.vrow .input{margin:0}
+.qopt,.tabs2 button,.login-links button{min-height:44px}
+a.btn{text-decoration:none}
+.ai-quota{display:flex;align-items:center;gap:6px}.ai-quota svg{width:18px;height:18px;flex-shrink:0;margin:0}
+/* 예약 종류 5개: 위 3 · 아래 2 로 양 끝을 맞춥니다 */
+.cat-pick.kinds{grid-template-columns:repeat(6,minmax(0,1fr))}.cat-pick.kinds .cp{grid-column:span 2}.cat-pick.kinds .cp:nth-child(n+4){grid-column:span 3}
+.segc.many+.segc.many{margin-top:8px;padding-top:24px;border-top:1px solid var(--line)}.segc>[hidden]{display:none}
+/* 저장을 기다리는 버튼 */
+.btn.waiting{opacity:.6}
+.sheetX:has(+.grab){top:31px}@media(min-width:900px){.sheetX:has(+.grab){top:18px}}.sheet>.sheetX{right:8px}
+textarea.input{margin-bottom:16px}
+label.fld,#ovc .fld{font-size:14px;margin:0 0 6px}
+.cat-pick{gap:8px;margin-bottom:16px}
+.when{display:block;position:relative}.when.blank::after{content:attr(data-ph);position:absolute;left:15px;top:0;line-height:48px;font-size:14px;color:var(--muted);pointer-events:none}
+.when.blank input:not(:focus)::-webkit-datetime-edit{opacity:0}.when.blank:focus-within::after{opacity:0}
+.sheet>.btn.brand:last-child,.sheet>.donebtn:last-child,#ocrOut>.btn.brand:last-child{position:sticky;bottom:0;z-index:3;box-shadow:0 24px 0 16px var(--card),0 4px 0 16px var(--card)}
+#ovc label.btn{font-size:17px}
+.qrow:has(>.qopt:nth-child(3):last-child) .qopt{min-width:0}
+.rec-items input[type=radio]{accent-color:var(--brand)}
+.unsv{margin:-8px 0 14px;font-size:14px;font-weight:800;color:var(--brand-ink)}
+html.dark .vrow .vdel svg{color:#ff9d8f;stroke:#ff9d8f}
+#aMore[open]>summary{margin-bottom:12px}
+html.dark .rec-items input[type=radio]{color-scheme:dark}
+/* 키보드가 올라오면 자리가 좁아, 아래 고정 버튼을 제자리로 돌려 적는 칸과 추천 목록에 자리를 줍니다 */
+body.kb-up :is(.sheet,#ocrOut)>:is(.btn.brand,.donebtn):last-child{position:relative;bottom:auto}
+.pnote:not(:empty){margin-top:-10px}
+/* 아이폰 사파리는 화면 끝에 닿은 고정 층의 배경색을 주소 막대에 칠합니다. 어두운 막을 한 겹 안쪽에 그려 막대가 시커멓게 바뀌지 않게 합니다 */
+.ov{background:none!important}.ov::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(42,27,22,.46)}
+:is(.sheet,#ocrOut)>.btn.brand:last-child{background:linear-gradient(var(--ink),var(--ink)) var(--card)}
+.sheet>.donebtn:last-child:not(.s2,.s3) .btn.brand{background:linear-gradient(var(--ink),var(--ink)) var(--card)}

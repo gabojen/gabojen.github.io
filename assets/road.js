@@ -145,7 +145,7 @@ function gapHTML(a,b,ds){
 }
 function stopRow(i,di,ds,nextId,after,over){
   const st=itemState(ds,i,nextId), open=rowOpen(i._id,di);
-  return `<div class="stop ${st==='past'&&over?'':st} ${open?'open':''}" data-id="${i._id}" data-day="${di}"><span class="mk">${svg(stopIcon(i))}</span><button class="rh" onclick="toggleRow('${jt(i._id)}')" aria-expanded="${open}">${stopHead(i,st==='past'&&over?'':st)}${CHEV}</button><div class="unfold"><div>${open?itemExtra(i)+after:''}</div></div></div>`;
+  return `<div class="stop ${st==='past'&&over?'':st} ${open?'open':''}" data-id="${i._id}" data-day="${di}"><span class="mk">${svg(stopIcon(i))}</span><button class="rh" onclick="toggleRow('${jt(i._id)}')" aria-expanded="${open}">${stopHead(i,st==='past'&&over?'':st)}${CHEV}</button>${(PENDING_ADD.get(i._id)||{}).failed?'<p class="unsv">아직 저장 안 됨</p>':''}<div class="unfold"><div>${open?itemExtra(i)+after:''}</div></div></div>`;
 }
 /* 펼치고 접기 — 화면을 통째로 다시 그리지 않고 그 줄만 움직입니다 */
 toggleRow=function(id){

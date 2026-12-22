@@ -8,11 +8,11 @@ window.setSyncStatus = function(state, message) {
   box.hidden=state==='ready'||document.querySelector('.phone').dataset.screen==='login';
   box.dataset.state=state;
   box.innerHTML=state==='ready'?'':(SYNC_ICON[state]||'')+'<span>'+esc(message)+'</span>'+
-    (state==='error'?'<button onclick="reviewUnsaved()">저장하지 못한 내용 보기</button>':'');
+    (state==='error'?(/겹쳐/.test(message)?'<button onclick="reviewUnsaved()">내용 보기</button>':(releaseState.failed.size||PENDING_ADD.size)?'<button onclick="saveAgain()">다시 저장</button>':'<button onclick="location.reload()">새로고침</button>'):'');
 };
 let syncSavedTimer=null;
 function refreshConnection(){
-  if(releaseState.failed.size){setSyncStatus('error','저장하지 못한 변경이 있어요');return;}
+  if(releaseState.failed.size){setSyncStatus('error',[...releaseState.failed.values()].some(d=>d.conflict)?'다른 사람이 고친 내용과 겹쳐 저장을 멈췄어요':'저장하지 못했어요. 앱을 닫으면 사라져요');return;}
   if(!navigator.onLine){setSyncStatus('offline','연결이 끊겼어요. 저장하려면 인터넷이 필요해요');return;}
   /* 2026-12-21: 저장이 막 끝났으면 점이 한 번 '톡' 커지며 '저장됐어요', 2초 뒤 원래 문구로 */
   const box=$('syncStatus');
@@ -37,13 +37,13 @@ function reviewUnsaved(){
 }
 function downloadJSON(value,name){const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportUnsaved(){downloadJSON({exportedAt:new Date().toISOString(),drafts:[...releaseState.failed.values()].map(v=>v.local)},'여행가보젠-미저장-변경.json');}
-async function retryUnsaved(){
+async function retryUnsaved(quick){
   if(!window.FB)return;
   const entries=[...releaseState.failed.entries()];
-  for(const [id,draft] of entries){try{await window.FB.retryTrip(draft);releaseState.failed.delete(id);}catch(e){toast(e.code==='travel/conflict'?'같은 항목의 수정이 충돌해요. 내용을 내려받고 최신 일정에 반영해 주세요.':'아직 저장하지 못했어요. 연결 상태를 확인해 주세요.');return;}}
-  closeOv();refreshConnection();toast('변경 내용을 저장했어요');
+  for(const [id,draft] of entries){try{await window.FB.retryTrip(draft);releaseState.failed.delete(id);clearPending(id);}catch(e){if(quick===true)reviewUnsaved();toast(e.code==='travel/conflict'?'같은 항목의 수정이 충돌해요. 내용을 내려받고 최신 일정에 반영해 주세요.':'아직 저장하지 못했어요. 연결 상태를 확인해 주세요.');return;}}
+  closeOv();refreshConnection();rerender();toast('변경 내용을 저장했어요');
 }
-function dismissUnsaved(){if(!confirm('저장하지 못한 변경을 버리고 서버에 저장된 내용으로 돌아갈까요?'))return;releaseState.failed.clear();closeOv();refreshConnection();window.FB.reloadTrips();}
+function dismissUnsaved(){if(!confirm('저장하지 못한 변경을 버리고 서버에 저장된 내용으로 돌아갈까요?'))return;releaseState.failed.clear();clearPending();closeOv();refreshConnection();window.FB.reloadTrips();}
 function exportMyTrips(){downloadJSON({version:1,exportedAt:new Date().toISOString(),trips:TRIPS},'여행가보젠-여행백업.json');toast('일정과 사진 참조를 내려받았어요. 사진 파일은 여행책에서도 보관해 주세요.');}
 
 const originalShow=show;
@@ -121,12 +121,15 @@ window.requestAIConsent=async function(kind){
 const originalAuthed=window.onAuthed;
 window.onAuthed=function(user,profile){originalAuthed(user,profile);if(location.hash.startsWith('#invite='))setTimeout(()=>{if(ME.uid===user.uid)joinPrompt();},700);};
 const originalSignedOut=window.onSignedOut;
-window.onSignedOut=function(){releaseState.cancelAIConsent?.();closeOv();closeIntro();activeInvite=null;window.__editTripDraft=null;window.__editorialPlace=null;window.__seedItems=null;RECS=null;RECS_STATE='idle';goSort='basic';goAnchorTried='';PICKS=null;PICKS_STATE='idle';PLACE_STATS={};PLACE_STATS_REGION='';PLACE_STATS_LOADING='';MY_VOTES=null;releaseState.aiConsent=false;releaseState.failed.clear();releaseState.pending=0;IS_ADMIN=false;watchingTrip=null;window.__aiDebug=null;window.__lastFile=null;window.__admMembers=null;window.__admLeaves=null;window.__invalidTrips=[];window.__dupPlan=null;window.__dupOne=null;window.__tripSeed=null;parsed=null;ocrGuess=[];ocrPlaces=[];gapCtx=null;newPhoto=null;albumTrip=null;memTripId=null;reportItemId=null;Object.keys(geoCache).forEach(k=>delete geoCache[k]);mapSeq++;window.__plans=null;window.__gapList=null;window.__planTripId=null;applyDraft={school:'',grade:'',cls:'',no:'',name:''};reportDraft={name:'',did:'',learned:'',felt:'',fact:'',captions:[]};originalSignedOut();$('ovc').replaceChildren();$('printBook')?.remove();document.querySelectorAll('.screen:not(#login)').forEach(x=>x.innerHTML='');};
+window.onSignedOut=function(){releaseState.cancelAIConsent?.();closeOv();closeIntro();activeInvite=null;window.__editTripDraft=null;window.__editorialPlace=null;window.__seedItems=null;RECS=null;RECS_STATE='idle';goSort='basic';goAnchorTried='';PICKS=null;PICKS_STATE='idle';PLACE_STATS={};PLACE_STATS_REGION='';PLACE_STATS_LOADING='';MY_VOTES=null;releaseState.aiConsent=false;releaseState.failed.clear();PENDING_ADD.clear();releaseState.pending=0;IS_ADMIN=false;watchingTrip=null;window.__aiDebug=null;window.__lastFile=null;window.__admMembers=null;window.__admLeaves=null;window.__invalidTrips=[];window.__dupPlan=null;window.__dupOne=null;window.__tripSeed=null;parsed=null;ocrGuess=[];ocrPlaces=[];gapCtx=null;newPhoto=null;albumTrip=null;memTripId=null;reportItemId=null;Object.keys(geoCache).forEach(k=>delete geoCache[k]);mapSeq++;window.__plans=null;window.__gapList=null;window.__planTripId=null;applyDraft={school:'',grade:'',cls:'',no:'',name:''};reportDraft={name:'',did:'',learned:'',felt:'',fact:'',captions:[]};originalSignedOut();$('ovc').replaceChildren();$('printBook')?.remove();document.querySelectorAll('.screen:not(#login)').forEach(x=>x.innerHTML='');};
 
 // Serialize repeat taps on mutation buttons, including taps before server acknowledgement.
-for(const name of ['saveProfile','saveCreateTrip','saveAddItem','saveEditItem','savePropose','addComment','doDelItem','delProp','savePlan','commitPlan','doJoin','doDeleteTrip','delItemPhoto','delMemPhoto']){
+/* 아이폰은 버튼을 눌러도 포커스가 가지 않아 activeElement 로는 누른 버튼을 알 수 없습니다 → 누른 버튼을 직접 기억합니다 (2026-12-22) */
+let lastPressed=null;
+document.addEventListener('click',e=>{lastPressed=e.target.closest?.('button')||null;},true);
+for(const name of ['saveProfile','saveCreateTrip','saveAddItem','saveEditItem','savePropose','addComment','doDelItem','delProp','savePlan','doJoin','doDeleteTrip','delItemPhoto','delMemPhoto']){
   const original=window[name];let busy=false;
-  window[name]=async function(...args){if(busy)return;busy=true;const button=document.activeElement?.tagName==='BUTTON'?document.activeElement:null;if(button)button.disabled=true;try{return await original(...args);}finally{busy=false;if(button?.isConnected)button.disabled=false;}};
+  window[name]=async function(...args){if(busy)return;busy=true;const button=lastPressed&&lastPressed.isConnected?lastPressed:null;if(button){button.disabled=true;button.classList.add('waiting');}try{return await original(...args);}finally{busy=false;if(button){button.disabled=false;button.classList.remove('waiting');}}};
 }
 aiErrCard=function(e,title,retryFn){const cancelled=e?.code==='travel/cancelled',quota=e?.code==='travel/quota';if(quota)return '<div class="card"><h4>AI 사용 횟수를 모두 썼어요</h4><p class="muted small">'+esc(e.message)+'</p></div>';return '<div class="card"><h4>'+esc(cancelled?'요청을 취소했어요':title||'추천을 불러오지 못했어요')+'</h4><p class="muted small">'+esc(cancelled?'다시 필요할 때 시작해 주세요.':'잠시 후 다시 시도해 주세요. 일정을 직접 추가할 수도 있어요.')+'</p><button class="btn ghost sm" onclick="'+esc(retryFn)+'">다시 시도</button></div>';};
 aiFailReason=function(message,title){const text=String(message||'');if(/AI \d+회를 모두 썼어요|여행을 연 뒤 AI/.test(text))return {t:'AI 사용 횟수를 모두 썼어요',d:text};if(/취소/.test(text))return {t:'요청을 취소했어요',d:'필요할 때 다시 시작해 주세요.'};if(/quota|429|rate|exhaust/i.test(text))return {t:'AI 요청이 잠시 많아요',d:'잠시 후 다시 시도하거나 일정을 직접 입력해 주세요.'};if(/network|fetch|offline/i.test(text))return {t:'인터넷 연결을 확인해 주세요',d:'연결한 뒤 다시 시도할 수 있어요.'};return {t:title||'AI가 내용을 정리하지 못했어요',d:'잠시 후 다시 시도해 주세요. 계속되면 문의 · 신고로 알려 주세요.'};};

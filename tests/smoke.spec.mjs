@@ -90,15 +90,18 @@ test('일정 추가: 분류 버튼으로 고르고 저장하면 목록에 보이
   expect(errors).toEqual([]);
 });
 
-test('일정 추가 실패 시 화면에서도 되돌린다 (보이기만 하고 사라지는 일 방지)', async ({ page }) => {
+test('일정 추가 실패 시 저장된 척하지 않는다: 아직 저장 안 됨 표시가 붙고 새로 받아도 남는다 (보이기만 하고 사라지는 일 방지)', async ({ page }) => {
   await boot(page, { trips: [TRIP('t1', '가을 여행', '2026-11-10', '2026-11-11', [ITEM('a', 'plan', '10:00', '속초 해변')])] });
   await page.evaluate(() => { openTrip('t1'); openAddItem(0); window.__fail = true; });
   await page.fill('#aTitle', '실패할 일정');
   await page.evaluate(() => saveAddItem());
   await wait(page, 500);
-  const titles = await page.evaluate(() => trip('t1').days[0].items.map(i => i.title));
-  expect(titles).not.toContain('실패할 일정');
-  expect(await page.evaluate(() => document.getElementById('ov').classList.contains('on'))).toBe(true);
+  await expect(page.locator('#detail .stop', { hasText: '실패할 일정' })).toContainText('아직 저장 안 됨');
+  await page.evaluate(() => { const t = TravelCore.clone(TRIPS); t[0].days[0].items = t[0].days[0].items.filter(i => i.title !== '실패할 일정'); onTrips(t); });
+  await expect(page.locator('#detail .stop', { hasText: '실패할 일정' }), '서버 사본이 내려와도 조용히 사라지지 않음').toContainText('아직 저장 안 됨');
+  /* 연결이 끊긴 채 누르면 창을 닫지 않습니다 */
+  await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }); openAddItem(0); $('aTitle').value = '끊긴 일정'; return saveAddItem(); });
+  expect(await page.evaluate(() => $('ov').classList.contains('on') && !trip('t1').days[0].items.some(i => i.title === '끊긴 일정'))).toBe(true);
 });
 
 test('중복 확인 팝업: 취소하면 저장 없음, 사본이 바뀐 뒤 "그래도 추가"해도 최신 사본에 저장된다', async ({ page }) => {
@@ -324,7 +327,9 @@ test('길: 메뉴바 핀은 지금 화면에 서고, 가운데 단추는 화면�
   await page.evaluate(() => openTrip('t1')); await wait(page, 300);
   expect(await page.locator('#navAddText').innerText()).toBe('일정 추가');
   expect(await page.locator('#syncStatus').isVisible()).toBe(false);
-  await page.evaluate(() => setSyncStatus('error', '변경 내용을 저장하지 못했어요'));
+  /* 실패하면 [다시 저장]이 나오고, 그래도 안 되면 내려받기·버리기를 고르는 창이 열립니다 */
+  await page.evaluate(() => { FB.retryTrip = async () => { throw new Error('x'); }; releaseState.failed.set('t1', { local: TRIPS[0] }); refreshConnection(); });
+  await expect(page.locator('#syncStatus')).toContainText('앱을 닫으면 사라져요');
   await page.locator('#syncStatus button').click(); await wait(page, 300);
   expect(await page.locator('#ovc').innerText()).toContain('저장하지 못한 변경');
   expect(errors).toEqual([]);
@@ -552,3 +557,47 @@ test('추억: 최근 여행책이 맨 위, 지난 책은 아래. 다른 여행�
   expect(errors).toEqual([]);
 });
 
+/* 아이폰은 모양을 지정하지 않은 날짜·시간·선택 칸을 제멋대로 넓고 높게 그립니다(30px 넘침·겹침, 2026-12-22 Leo 사진).
+   크롬에서는 멀쩡해 보이므로, '기본 모양을 껐는지'와 크기를 함께 잽니다. */
+test('입력칸: 모든 입력 화면에서 칸 높이가 같고, 넘치거나 겹치지 않는다 (v12.6.1)', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '여행', '2099-01-09', '2099-01-10', [ITEM('a', 'plan', '10:00', '산책')]), TRIP('t2', '지난 여행', '2020-01-09', '2020-01-10', [ITEM('b', 'plan', '10:00', '바다')], { status: 'done' })] });
+  await page.evaluate(() => { openTrip('t1'); });
+  const seg = { date: '2099-01-09', time: '09:15', from: '김포', to: '부산', outDate: '2099-01-10', outTime: '11:00' };
+  const kinds = ['flight', 'stay', 'rentcar', 'ticket', 'etc'].map(k => [k, s => { openPhotoAdd(0); ocrKind = s.k; ocrForm([s.seg, s.seg]); }, { k, seg }]);
+  const all = [['추가', () => { openAddItem(0); $('aMore').open = true; }], ['수정', () => openEditItem('a')], ['복제', () => openClone()], ['여행 수정', () => openEditTrip()], ['AI 짜기', () => openPlanWizard()], ...kinds];
+  for (const width of [393, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(d => document.documentElement.classList.toggle('dark', d), width === 320); /* 어두운 화면도 함께 */
+    for (const [name, open, arg] of all) {
+      await page.evaluate(() => closeOv()); await page.evaluate(open, arg); await wait(page, 60);
+      const bad = await page.evaluate(() => { const o = $('ovc').getBoundingClientRect(), out = [], L = [...document.querySelectorAll('#ovc :is(input,select).input')].filter(e => e.offsetHeight).map(e => [e, e.getBoundingClientRect(), getComputedStyle(e)]);
+        L.forEach(([e, r, c], i) => { const n = e.id || e.className; if (c.appearance !== 'none' || c.boxSizing !== 'border-box') out.push(n + ' 기본 모양'); if (e.offsetHeight !== 48) out.push(n + ' 높이 ' + e.offsetHeight); if (parseFloat(c.fontSize) < 16) out.push(n + ' 글자 작음'); if (/date|time/.test(e.type) && c.display !== 'flex') out.push(n + ' 아이폰에서 글자가 위로 붙음'); if (e.tagName === 'SELECT' && c.backgroundRepeat !== 'no-repeat') out.push(n + ' 화살표 반복'); if (r.right > o.right - 16) out.push(n + ' 넘침');
+          L.slice(i + 1).forEach(([, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1) out.push(n + ' 겹침'); }); }); return out; });
+      expect(bad, name + ' ' + width).toEqual([]);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+test('사진·직접 추가: 서버를 기다리지 않고 바로 보이고, 실패해도 사라지지 않으며, 못 읽은 값은 지어내지 않는다 (v12.6.1)', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '여행', '2099-01-09', '2099-01-10', [])] });
+  await page.evaluate(() => { openTrip('t1'); const save = FB.saveTrip; FB.saveTrip = async t => { const c = TravelCore.clone(t); await new Promise(r => setTimeout(r, 1500)); return save(c); };
+    FB.readImage = async () => ({ kind: 'flight', items: [{ date: '2099-01-09', time: '', from: '출발지 미상', to: '부산', resv: 'AB12', endTime: '확인 필요' }] });
+    openPhotoAdd(0); runOCR({ target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } }); });
+  await expect(page.locator('#sg0t')).toHaveValue('부산');
+  expect(await page.evaluate(() => ['f', 'h', 'a'].map(k => $('sg0' + k).value))).toEqual(['', '', '']);
+  const go = page.locator('#ocrOut > .btn.brand');
+  await go.click(); await expect(page.locator('#toast')).toContainText('출발 시각을 골라 주세요');
+  await page.locator('#sg0h').fill('09:15'); await page.locator('#sg0f').fill('김포');
+  await page.evaluate(() => { const b = document.querySelector('#ocrOut > .btn.brand'); b.click(); b.click(); });
+  await expect(page.locator('#detail')).toContainText('김포 → 부산', { timeout: 700 });
+  expect(await page.evaluate(() => window.__saved.length), '아직 저장 전인데 보임').toBe(0);
+  await page.evaluate(() => { const t = TravelCore.clone(TRIPS); t[0].days[0].items = []; onTrips(t); });
+  await expect(page.locator('#detail')).toContainText('김포 → 부산');
+  await expect.poll(() => page.evaluate(() => window.__saved.length), { timeout: 4000 }).toBe(1);
+  expect(await page.evaluate(() => window.__saved[0].days[0].items.length), '두 번 눌러도 한 건').toBe(1);
+  await page.evaluate(() => { window.__fail = true; openAddItem(0); $('aTitle').value = '산책'; saveAddItem(); });
+  await expect(page.locator('.unsv')).toHaveText('아직 저장 안 됨', { timeout: 4000 }); await expect(page.locator('#detail')).toContainText('산책');
+  await page.evaluate(() => { window.__fail = false; return saveAgain(); });
+  expect(await page.locator('.unsv').count()).toBe(0);
+  expect(errors).toEqual([]);
+});

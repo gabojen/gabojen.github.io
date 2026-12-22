@@ -1030,7 +1030,7 @@ function show(id,{title,kicker,back=false,nav=true,push=true}={}){
   /* 상세 화면의 '여행지 · 날짜' 줄을 누르면 바로 고칠 수 있게 (2026-09-16) */
   const k=$('kicker'); if(k){ const ed=id==='detail'&&trip(curTrip)&&trip(curTrip).owner===ME.uid;
     k.classList.toggle('tap',!!ed); k.onclick=ed?openEditTrip:null; k.title=ed?'여행 정보 고치기':''; }
-  const tabFor={today:'today',trips:'trips',history:'history',go:'go',detail:'trips',paste:'trips',report:'trips'}[id];
+  const tabFor={today:'today',trips:'trips',history:'history',go:'go',detail:'trips',paste:'trips',report:'trips',apply:'trips'}[id];
   document.querySelectorAll('.nav button').forEach(b=>(b.classList.toggle('on',b.dataset.tab===tabFor), b.setAttribute('aria-current',b.dataset.tab===tabFor?'page':'false')));
   moveNavInd();                 // 아래 메뉴바의 핀을 선택된 칸으로 옮깁니다
   watchScreenScroll($(id));     // 이 화면을 내리면 제목줄이 떠오르게
@@ -1087,6 +1087,7 @@ function rerender(){const cur=document.querySelector('.screen.active');if(!cur)r
 // 화면을 그린 뒤에는 항상 지도를 실제 지도로 채웁니다
 function afterRender(){setTimeout(async()=>{
   /* 장소 칸이 빈 일정은 제목으로 먼저 찾아 보고, 새로 알게 된 것이 있으면 한 번만 다시 그립니다 */
+  if(typeof mountMaps==='function')mountMaps();      /* 아는 곳의 지도부터 먼저 */
   const seen=document.querySelector('.screen.active'), tr=trip(curTrip);
   if(seen&&(seen.id==='detail'||seen.id==='album')&&tr&&await resolveTitles((tr.days||[]).flatMap(d=>d.items||[]))&&curTrip===tr.id&&document.querySelector('.screen.active')===seen){rerender();return;}
   if(typeof mountMaps==='function')mountMaps();
@@ -2443,7 +2444,7 @@ function recPickTrip(tripId,itemId){
   const rows=[];
   (t.days||[]).forEach((d,di)=>(d.items||[]).forEach(it=>{ if(TravelCore.REC_CATS.includes(it.cat)&&String(it.title||'').trim())rows.push({id:it._id,title:it.title,cat:it.cat,date:d.date,di}); }));
   const pick=rows.some(r=>r.id===itemId)?itemId:(rows[0]&&rows[0].id);
-  box.innerHTML=rows.length?rows.map(r=>`<label><input type="radio" name="recItem" value="${esc(r.id)}" ${r.id===pick?'checked':''}> ${svg(CAT[r.cat].icon,'ic')} <span style="min-width:0;overflow-wrap:anywhere">${esc(tidyTitle(r.title,40))}</span><em>DAY ${r.di+1}</em></label>`).join('')
+  box.innerHTML=rows.length?rows.map(r=>`<label><input type="radio" name="recItem" value="${esc(r.id)}" ${r.id===pick?'checked':''}> ${svg(CAT[r.cat].icon,'ic')} <span style="min-width:0;overflow-wrap:anywhere">${esc(tidyTitle(r.title,40))}</span><em>${dayOrd(r.di)}</em></label>`).join('')
     :'<p class="muted small" style="margin:4px 2px">이 여행에는 추천할 장소·입장권·숙소 일정이 없어요.</p>';
   const reg=grabRegions(t.place).concat(grabRegions(t.title))[0]; const sel=$('recRegion'); if(sel&&reg)sel.value=reg;
   /* 사진: 일정에 붙인 사진을 고를 수 있게 그 여행의 사진 문서를 불러옵니다. 일정을 바꾸면 고른 일정 사진은 풉니다 */
@@ -2755,12 +2756,17 @@ var ocrDay=0, ocrGuess=[], ocrPlaces=[], ocrKind='flight';
 
 function openPhotoAdd(dayIdx){ocrDay=dayIdx||0;ocrGuess=[];ocrPlaces=[];ocrKind='flight';
   openSheet('<div class="grab"></div><h3>사진으로 추가</h3>'
-  +'<p class="muted small" style="margin:-8px 0 14px"><b style="color:var(--ink)">예약화면을 캡처해 올리면</b> 날짜·시간·예약번호를 읽어 <b style="color:var(--ink)">미리 채워</b> 드립니다. 틀린 곳만 고쳐 저장하세요.<br>항공·기차·버스·숙박·렌트카·입장권·공연·식당 예약 모두 됩니다.</p>'
+  +'<div id="ocrPick"><p class="muted small" style="margin:-8px 0 14px"><b style="color:var(--ink)">예약화면을 캡처해 올리면</b> 날짜·시간·예약번호를 읽어 <b style="color:var(--ink)">미리 채워</b> 드립니다. 틀린 곳만 고쳐 저장하세요.<br>항공·기차·버스·숙박·렌트카·입장권·공연·식당 예약 모두 됩니다.</p>'
   +'<label class="btn brand" style="cursor:pointer" for="ocrFile">사진 선택하기</label>'
   +'<input type="file" id="ocrFile" accept="image/*" style="display:none" onchange="runOCR(event)">'
-  +'<div style="height:10px"></div><button class="btn ghost" onclick="buildForm([])">사진 없이 직접 입력</button>'
+  +'<div style="height:10px"></div><button class="btn ghost" onclick="ocrForm([],true)">사진 없이 직접 입력</button></div>'
   +'<div id="ocrStat"></div><div id="ocrOut"></div>'
-  +'<div style="height:14px"></div>'+hintBox('i-check','사진은 <b>저장하지 않습니다.</b> 예약 정보만 읽어 필요한 항목으로 정리합니다.'));}
+  +'<div id="ocrHint"><div style="height:14px"></div>'+hintBox('i-check','사진은 <b>저장하지 않습니다.</b> 예약 정보만 읽어 필요한 항목으로 정리합니다.')+'</div>');}
+/* 사진을 다 읽었거나 직접 적기를 고르면, 사진 고르기 부분을 치우고 확인할 칸을 맨 위에서 보여 줍니다 */
+function ocrForm(segs,manual){
+  ['ocrPick','ocrHint','ocrStat'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+  var h=document.querySelector('#ovc h3');if(h)h.outerHTML='<h3 id="dialogHeading">'+(manual?'예약 직접 적기':'AI가 정리했어요')+'</h3><p class="muted small" style="margin:-8px 0 12px">'+(manual?'날짜와 시각, 이름만 적어도 저장돼요.':'확인하고 고친 뒤 저장하세요.')+'</p>';
+  buildForm(segs);$('ovc').scrollTop=0;}
 
 function prepImage(file){return new Promise(function(res,rej){
   if(file.size<900*1024){res(file);return;}
@@ -2774,9 +2780,12 @@ function prepImage(file){return new Promise(function(res,rej){
   img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('이미지를 열 수 없습니다'));};
   img.src=url;});}
 
+/* AI 가 모르는 값을 '출발지 미상' 처럼 말로 채워 오는 일이 있어, 그런 말은 빈 칸으로 둡니다 (2026-12-22 Leo 사진) */
+function aiKnown(v){v=String(v==null?'':v).trim();
+  return /^(\S{1,6}\s*)?(미상|미정|불명|알\s?수\s?없음|정보\s?없음|확인\s?필요|해당\s?없음)$|^(없음|unknown|n\/?a|null|none|undefined|-+)$/i.test(v)?'':v;}
 function aiToSegs(j){
   var kind=(j&&j.kind)||'flight', items=(j&&j.items)||[], out=[];
-  for(var i=0;i<items.length;i++){var g=items[i]||{};
+  for(var i=0;i<items.length;i++){var g={},raw=items[i]||{};Object.keys(raw).forEach(function(k){g[k]=typeof raw[k]==='object'?raw[k]:aiKnown(raw[k]);});
     out.push({date:g.date||'',time:g.time||'',arr:(kind==='flight'?(g.endTime||''):''),
       from:g.from||'',to:g.to||'',flight:g.code||'',resv:g.resv||'',
       addr:g.addr||'',tel:g.tel||'',url:g.url||'',
@@ -2990,13 +2999,11 @@ function runOCR(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;
    .then(function(j){
       var r=aiToSegs(j); ocrKind=r.kind; ocrGuess=r.segs; ocrPlaces=[];
       if(!r.segs.length)throw new Error('예약 정보를 찾지 못했어요');
-      document.getElementById('ocrStat').innerHTML=
-        '<div class="card" style="margin-top:12px;background:rgba(63,138,74,.12);border-color:rgba(63,138,74,.35)">'
-        +'<b style="color:#2f6b38">AI가 읽었어요</b>'
-        +'<div class="muted small">아래 내용을 확인하고 저장하세요.</div></div>';
-      buildForm(ocrGuess);
+      if(!document.getElementById('ocrOut'))return;   /* 기다리다 창을 닫았으면 아무것도 하지 않습니다 */
+      ocrForm(ocrGuess);
    })
    .catch(function(e){
+      if(!document.getElementById('ocrStat'))return;
       var r=aiFailReason((e&&e.message)||e);
       document.getElementById('ocrStat').innerHTML=
         '<div class="card" style="margin-top:12px;background:rgba(178,59,59,.09);border-color:rgba(178,59,59,.32)">'
@@ -3004,7 +3011,7 @@ function runOCR(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;
         +'<div class="muted small" style="margin-top:4px">'+esc(r.d)+'</div>'
         +'<div class="row" style="gap:8px;margin-top:12px">'
         +'<button class="btn brand sm" style="flex:1" onclick="retryAI()">다시 시도</button>'
-        +'<button class="btn ghost sm" style="flex:1" onclick="buildForm([])">직접 입력</button></div>'
+        +'<button class="btn ghost sm" style="flex:1" onclick="ocrForm([],true)">직접 입력</button></div>'
         +'<button class="lnk" onclick="showAiDebug()">자세한 내용 보기</button></div>';
    });}
 /* AI 분석이 실패했을 때 '왜' 실패했는지 기술 기록을 그대로 보여줍니다 */
@@ -3028,30 +3035,35 @@ function kindLabel(k){return k==='stay'?'숙박':k==='rentcar'?'렌트카'
 /* 저장할 때 앱의 어느 분류로 들어갈지 */
 function kindToCat(k){return k==='stay'?'stay':k==='rentcar'?'rentcar'
   :k==='ticket'?'ticket':k==='etc'?'plan':'transport';}
+/* 날짜·시간 칸 — 아이폰은 빈 칸에 아무 글자도 보여 주지 않아, 무엇을 할지 글로 덧붙입니다 (2026-12-22) */
+function whenInput(type,id,val,ph){
+  return '<span class="when'+(val?'':' blank')+'" data-ph="'+esc(ph||(type==='date'?'날짜 고르기':'시간 고르기'))+'"><input class="input" type="'+type+'" lang="ko-KR" id="'+id+'" value="'+esc(val||'')+'" oninput="whenSet(this)" onchange="whenSet(this)"></span>';}
+function whenSet(e){e.parentNode.classList.toggle('blank',!e.value);}
 function segCard(i,g){
   var isStay=ocrKind==='stay', isCar=ocrKind==='rentcar',
       isSpot=(ocrKind==='ticket'||ocrKind==='etc');
   var chips='',k;
   for(k=0;k<Math.min(ocrPlaces.length,6);k++)
     chips+='<button class="fchip" style="padding:5px 10px" onclick="fillPlace('+i+',\''+TravelCore.jsText(ocrPlaces[k])+'\')">'+esc(ocrPlaces[k])+'</button>';
-  var h='<div class="card" style="padding:14px">'
-  +'<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>'+kindLabel(ocrKind)+' '+(i+1)+'</b>'
+  var many=ocrGuess.length>1;
+  var h='<div class="segc'+(many?' many':'')+'">'
+  +'<div class="row" style="justify-content:space-between;margin-bottom:8px"'+(many?'':' hidden')+'><b>'+kindLabel(ocrKind)+' '+(i+1)+'</b>'
   +(i>0?'<button class="lnk" style="color:#B3202E" onclick="delSeg('+i+')">삭제</button>':'')+'</div>';
   if(isStay){
     h+='<label class="fld">숙소 이름</label><input class="input" id="sg'+i+'f" value="'+esc(g.from||'')+'" placeholder="예: 휘닉스 파크">'
     +'<label class="fld">객실 타입</label><input class="input" id="sg'+i+'n" value="'+esc(g.flight||'')+'" placeholder="예: 스카이 로얄">'
     +'<label class="fld">주소 · 체크인 장소</label><input class="input" id="sg'+i+'ad" value="'+esc(g.addr||'')+'" placeholder="예: 강원 평창군 봉평면 태기로 174">'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">체크인 날짜</label><input class="input" type="date" id="sg'+i+'d" value="'+esc(g.date||'')+'"></div>'
-    +'<div style="flex:1"><label class="fld">시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'h" value="'+esc(g.time||'15:00')+'"></div></div>'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">체크아웃 날짜</label><input class="input" type="date" id="sg'+i+'od" value="'+esc(g.outDate||'')+'"></div>'
-    +'<div style="flex:1"><label class="fld">시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'ot" value="'+esc(g.outTime||'11:00')+'"></div></div>';
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">체크인 날짜</label>'+whenInput('date','sg'+i+'d',g.date,'')+'</div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">시각</label>'+whenInput('time','sg'+i+'h',g.time,'')+'</div></div>'
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">체크아웃 날짜</label>'+whenInput('date','sg'+i+'od',g.outDate,'없어도 돼요')+'</div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">시각</label>'+whenInput('time','sg'+i+'ot',g.outTime,'')+'</div></div>';
   }else if(isCar){
-    h+='<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">차종</label><input class="input" id="sg'+i+'n" value="'+esc(g.flight||'')+'" placeholder="예: 카니발"></div>'
-    +'<div style="flex:1"><label class="fld">대여 지점</label><input class="input" id="sg'+i+'f" value="'+esc(g.from||'')+'" placeholder="예: 제주공항점"></div></div>'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">대여 날짜</label><input class="input" type="date" id="sg'+i+'d" value="'+esc(g.date||'')+'"></div>'
-    +'<div style="flex:1"><label class="fld">시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'h" value="'+esc(g.time||'10:00')+'"></div></div>'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">반납 날짜</label><input class="input" type="date" id="sg'+i+'od" value="'+esc(g.outDate||'')+'"></div>'
-    +'<div style="flex:1"><label class="fld">시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'ot" value="'+esc(g.outTime||'10:00')+'"></div></div>'
+    h+='<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">차종</label><input class="input" id="sg'+i+'n" value="'+esc(g.flight||'')+'" placeholder="예: 카니발"></div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">대여 지점</label><input class="input" id="sg'+i+'f" value="'+esc(g.from||'')+'" placeholder="예: 제주공항점"></div></div>'
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">대여 날짜</label>'+whenInput('date','sg'+i+'d',g.date,'')+'</div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">시각</label>'+whenInput('time','sg'+i+'h',g.time,'')+'</div></div>'
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">반납 날짜</label>'+whenInput('date','sg'+i+'od',g.outDate,'없어도 돼요')+'</div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">시각</label>'+whenInput('time','sg'+i+'ot',g.outTime,'')+'</div></div>'
     +'<label class="fld">반납 지점</label><input class="input" id="sg'+i+'t" value="'+esc(g.to||'')+'">';
   }else if(isSpot){
     /* 입장권·공연·체험 / 식당·기타 예약 — 장소 한 곳에서 시작해 끝나는 일정 */
@@ -3060,20 +3072,20 @@ function segCard(i,g){
     +'<label class="fld">'+(ocrKind==='ticket'?'권종·인원':'인원·메뉴')+'</label>'
     +'<input class="input" id="sg'+i+'n" value="'+esc(g.flight||'')+'" placeholder="'+(ocrKind==='ticket'?'예: 성인 2, 어린이 1':'예: 4인 · 저녁')+'">'
     +'<label class="fld">주소 · 만나는 곳</label><input class="input" id="sg'+i+'ad" value="'+esc(g.addr||'')+'" placeholder="예: 서귀포시 성산읍 …">'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">날짜</label><input class="input" type="date" id="sg'+i+'d" value="'+esc(g.date||'')+'"></div>'
-    +'<div style="flex:1"><label class="fld">시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'h" value="'+esc(g.time||'10:00')+'"></div></div>'
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">날짜</label>'+whenInput('date','sg'+i+'d',g.date,'')+'</div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">시각</label>'+whenInput('time','sg'+i+'h',g.time,'')+'</div></div>'
     +'<label class="fld">종료 시각 <span style="font-weight:700;color:var(--muted)">· 없으면 비워 두세요</span></label>'
-    +'<input class="input" type="time" lang="ko-KR" id="sg'+i+'a" value="'+esc(g.arr||'')+'">';
+    +''+whenInput('time','sg'+i+'a',g.arr,'없어도 돼요')+'';
   }else{
-    h+='<label class="fld">날짜</label><input class="input" type="date" id="sg'+i+'d" value="'+esc(g.date||'')+'">'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">출발지</label><input class="input" id="sg'+i+'f" value="'+esc(g.from||'')+'" placeholder="예: 제주"></div>'
-    +'<div style="flex:1"><label class="fld">도착지</label><input class="input" id="sg'+i+'t" value="'+esc(g.to||'')+'" placeholder="예: 원주"></div></div>'
-    +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">출발 시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'h" value="'+esc(g.time||'09:00')+'"></div>'
-    +'<div style="flex:1"><label class="fld">도착 시각</label><input class="input" type="time" lang="ko-KR" id="sg'+i+'a" value="'+esc(g.arr||'')+'"></div></div>'
+    h+='<label class="fld">날짜</label>'+whenInput('date','sg'+i+'d',g.date,'')+''
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">출발지</label><input class="input" id="sg'+i+'f" value="'+esc(g.from||'')+'" placeholder="예: 제주"></div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">도착지</label><input class="input" id="sg'+i+'t" value="'+esc(g.to||'')+'" placeholder="예: 원주"></div></div>'
+    +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">출발 시각</label>'+whenInput('time','sg'+i+'h',g.time,'')+'</div>'
+    +'<div style="flex:1;min-width:0"><label class="fld">도착 시각</label>'+whenInput('time','sg'+i+'a',g.arr,'없어도 돼요')+'</div></div>'
     +'<label class="fld">편명·열차번호</label><input class="input" id="sg'+i+'n" value="'+esc(g.flight||'')+'" placeholder="예: LJ472 · KTX 101">';
   }
   h+='<label class="fld">예약번호</label><input class="input" id="sg'+i+'r" value="'+esc(g.resv||'')+'">'
-  +'<div class="row" style="gap:8px"><div style="flex:1"><label class="fld">문의 전화</label>'
+  +'<div class="row" style="gap:8px"><div style="flex:1;min-width:0"><label class="fld">문의 전화</label>'
   +'<input class="input" id="sg'+i+'tel" value="'+esc(g.tel||'')+'" placeholder="예: 1577-0069"></div></div>'
   /* ── 이용권·예약확인: 사람마다 링크가 다른 경우가 많아 여러 개 담습니다 ──
      누구 것인지 적어 두면, 같이 가는 사람도 자기 것을 바로 찾을 수 있습니다. */
@@ -3096,7 +3108,7 @@ function vouchersOf(g){
 function voucherRows(i,list){
   return list.map(function(v,k){
     return '<div class="vrow">'
-      +'<input class="input vw" value="'+esc(v.who||'')+'" placeholder="누구 것 (예: '+esc(ME.name||'김광석')+')">'
+      +'<input class="input vw" value="'+esc(v.who||'')+'" placeholder="누구 것">'
       +'<input class="input vu" value="'+esc(v.url||'')+'" placeholder="https:// 링크">'
       +'<button class="vdel" onclick="delVoucher('+i+','+k+')" aria-label="이 이용권 지우기">'+svg('i-trash')+'</button>'
       +'</div>';}).join('');
@@ -3120,20 +3132,20 @@ function cleanVouchers(list){
                    .map(function(v){return {who:(v.who||'').trim(),url:v.url.trim()};});
 }
 function buildForm(segs){
-  if(!segs||!segs.length){segs=[{date:'',time:'09:00',arr:'',from:'',to:'',flight:'',resv:'',outDate:'',outTime:''}];}
+  if(!segs||!segs.length){segs=[{date:'',time:'',arr:'',from:'',to:'',flight:'',resv:'',outDate:'',outTime:''}];}
   ocrGuess=segs; var t=trip(curTrip);
   var d0=(t&&t.days&&t.days[ocrDay])?t.days[ocrDay].date:'';
   for(var i=0;i<segs.length;i++){if(!segs[i].date)segs[i].date=d0;}
-  var h='<div class="eyebrow">'+svg('i-check','ic')+' '+kindLabel(ocrKind)+' 정보를 확인·수정하세요</div>';
-  h+='<div class="filters" style="padding-bottom:10px">'
-   +OCR_KINDS.map(function(k){return '<button class="fchip'+(ocrKind===k?' on':'')+'" onclick="switchKind(\''+k+'\')">'+kindLabel(k)+'</button>';}).join('')
+  var h='<label class="fld">종류</label>';
+  h+='<div class="cat-pick kinds" role="radiogroup" aria-label="예약 종류">'
+   +OCR_KINDS.map(function(k){var on=ocrKind===k;return '<button type="button" class="cp'+(on?' on':'')+'" role="radio" aria-checked="'+on+'" onclick="switchKind(\''+k+'\')">'+svg(CAT[kindToCat(k)].icon,'ic')+'<span>'+kindLabel(k)+'</span></button>';}).join('')
    +'</div>';
   for(var k2=0;k2<segs.length;k2++)h+=segCard(k2,segs[k2]);
   /* '항목 추가'는 이용권 추가와 헷갈리므로, 무엇이 추가되는지 이름에 분명히 적습니다.
      (이용권·예약확인은 위 각 카드 안에서 추가합니다) */
   h+='<button class="btn ghost sm" onclick="addSeg()">＋ 다른 예약 항목 추가</button>'
    +'<p class="muted small" style="margin:7px 2px 12px">가는편·오는편처럼 <b>일정 자체가 하나 더</b> 있을 때만 쓰세요. '
-   +'같은 일정의 이용권은 위 카드 안에서 추가합니다.</p>'
+   +'이용권만 더 있으면 [이용권·예약확인 추가]를 눌러 주세요.</p>'
    +'<button class="btn brand" onclick="saveOcr()">'+svg('i-check','ic')+' 여행에 저장</button>';
   document.getElementById('ocrOut').innerHTML=h;}
 
@@ -3141,7 +3153,7 @@ function switchKind(k){var cur=readForm();ocrKind=k;buildForm(cur);}
 function gv(id){var e=document.getElementById(id);return e?(e.value||'').trim():'';}
 function readForm(){var out=[],i;
   for(i=0;i<ocrGuess.length;i++){ if(!document.getElementById('sg'+i+'d'))continue;
-    out.push({date:gv('sg'+i+'d'),time:gv('sg'+i+'h')||'09:00',arr:gv('sg'+i+'a'),
+    out.push({date:gv('sg'+i+'d'),time:gv('sg'+i+'h'),arr:gv('sg'+i+'a'),
       from:gv('sg'+i+'f'),to:gv('sg'+i+'t'),flight:gv('sg'+i+'n'),resv:gv('sg'+i+'r'),
       addr:gv('sg'+i+'ad'),tel:gv('sg'+i+'tel'),vouchers:readVouchers(i),
       outDate:gv('sg'+i+'od'),outTime:gv('sg'+i+'ot')});}
@@ -3149,7 +3161,7 @@ function readForm(){var out=[],i;
 function fillPlace(i,val){var a=document.getElementById('sg'+i+'f'),b=document.getElementById('sg'+i+'t');
   if(a&&!a.value){a.value=val;return;} if(b&&!b.value){b.value=val;return;} if(a)a.value=val;}
 function addSeg(){var cur=readForm();var last=cur[cur.length-1]||{};
-  cur.push({date:last.date||'',time:'09:00',arr:'',from:last.to||'',to:'',flight:'',resv:last.resv||'',outDate:'',outTime:''});buildForm(cur);}
+  cur.push({date:last.date||'',time:'',arr:'',from:last.to||'',to:'',flight:'',resv:last.resv||'',outDate:'',outTime:''});buildForm(cur);}
 function delSeg(i){var cur=readForm();cur.splice(i,1);buildForm(cur);}
 /* 제목 다듬기: 괄호 안 부가정보 제거 (편명 괄호는 유지) */
 function tidyTitle(x,max){
@@ -3205,10 +3217,31 @@ function afterItemsSaved(){
   if(trip(curTrip)){viewAll=true;routeTo('detail');}   /* 왕복 항공처럼 여러 날에 걸쳐 저장될 수 있어 전체로 보여 줍니다 */
   else rerender();
 }
-async function commitPlan(t,list,label){
-  for(var i=0;i<list.length;i++)pushItem(t,list[i].di,list[i].obj);
-  if(await save()){closeOv();toast(list.length?(list.length+'건을 저장했어요'+(label||'')):'새로 저장할 항목이 없어요');afterItemsSaved();}
-  else{ for(var k=0;k<list.length;k++)unpushItem(t.id,list[k].obj); rerender(); }}
+/* 저장 중인 새 일정 — 서버에서 아직 이 일정이 없는 사본이 내려와도 화면에서 사라지지 않게 다시 얹습니다 */
+const PENDING_ADD=new Map();
+function keepPending(){PENDING_ADD.forEach(function(p,id){const t=trip(p.trip),d=t&&(t.days||[]).find(x=>x.date===p.date);
+  if(!d||(t.days||[]).some(x=>(x.items||[]).some(i=>i._id===id)))return;
+  d.items=(d.items||[]).concat([p.obj]).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));});}
+/* 2026-12-22 Leo: "사진 분석 후 일정을 추가했는데 등록이 늦다" — 서버 응답을 기다리지 않고 바로 일정에 보여 주고,
+   저장 결과는 메뉴바 위 띠로 알립니다. 실패해도 일정을 지우지 않고 '아직 저장 안 됨' 표시와 [다시 저장]을 보여 줍니다. */
+async function commitPlan(t,list){
+  if(!list.length){closeOv();toast('새로 저장할 항목이 없어요');afterItemsSaved();return true;}
+  if(!navigator.onLine){toast('인터넷이 끊겨 있어요. 연결되면 다시 눌러 주세요');return false;}
+  const id=t.id;
+  list.forEach(function(x){pushItem(t,x.di,x.obj);PENDING_ADD.set(x.obj._id,{trip:id,date:t.days[x.di].date,obj:x.obj,failed:false});});
+  window.__justAdded=list[0].obj._id;
+  const saving=save();                      /* 화면을 바꾸기 전에 저장부터 시작합니다 */
+  const slow=setTimeout(function(){setSyncStatus('saving','저장이 늦어지고 있어요. 앱을 닫지 말아 주세요');},10000);
+  closeOv();afterItemsSaved();markFresh();
+  const ok=await saving;clearTimeout(slow);
+  list.forEach(function(x){if(ok)PENDING_ADD.delete(x.obj._id);else if(PENDING_ADD.has(x.obj._id))PENDING_ADD.get(x.obj._id).failed=true;});
+  if(!ok)rerender();                        /* 지우지 않고 '아직 저장 안 됨' 표시를 붙입니다 */
+  return ok;}
+function clearPending(tripId){PENDING_ADD.forEach(function(p,id){if(p.failed&&(!tripId||p.trip===tripId))PENDING_ADD.delete(id);});}
+/* 아래 띠의 [다시 저장] */
+async function saveAgain(){
+  if(releaseState.failed.size){await retryUnsaved(true);return;}
+  if(await save()){clearPending(curTrip);rerender();}}
 function askDup(t,res){
   var rows='';
   for(var i=0;i<res.dups.length;i++){var d=res.dups[i];
@@ -3226,8 +3259,8 @@ function askDup(t,res){
     +'<button class="btn brand" onclick="dupSkip()">'+svg('i-check','ic')+' 중복 빼고 '+res.fresh.length+'건 저장</button>'
     +'<div style="height:10px"></div>'
     +'<button class="btn ghost" onclick="dupAll()">그래도 전부 저장 ('+(res.fresh.length+res.dups.length)+'건)</button>');}
-function dupSkip(){var d=window.__dupPlan;if(!d)return;commitPlan(d.t,d.res.fresh,'');}
-function dupAll(){var d=window.__dupPlan;if(!d)return;
+function dupSkip(){var d=window.__dupPlan;if(!d)return;window.__dupPlan=null;commitPlan(d.t,d.res.fresh,'');}
+function dupAll(){var d=window.__dupPlan;if(!d)return;window.__dupPlan=null;
   var all=d.res.fresh.slice();for(var i=0;i<d.res.dups.length;i++)all.push(d.res.dups[i].q);
   commitPlan(d.t,all,'');}
 
@@ -3240,7 +3273,12 @@ function pushItem(t,di,obj){
   live.days[di].items.sort(function(a,b){return a.time.localeCompare(b.time);});curDay=di;}
 /* 저장이 실패했을 때 방금 넣은 항목을 화면에서도 되돌립니다 (안 그러면 보이기만 하고 새로고침하면 사라짐) */
 function unpushItem(tripId,obj){const t=trip(tripId); if(!t||!obj)return; (t.days||[]).forEach(d=>{d.items=(d.items||[]).filter(x=>x._id!==obj._id);});}
-function saveOcr(){var t=trip(curTrip);if(!t)return;var segs=readForm(),plan=[],i;
+function saveOcr(){var t=trip(curTrip);if(!t||!sheetIsCurrent($('ocrOut')))return;var segs=readForm(),plan=[],i;
+  /* 시각은 앱이 지어내지 않습니다 — 비어 있으면 그 칸으로 데려갑니다 */
+  for(i=0;i<segs.length;i++){var q=segs[i];if(!q.from&&!q.to&&!q.flight)continue;
+    var need=!q.date?'d':!q.time?'h':(q.outDate&&!q.outTime)?'ot':'';
+    if(need){var box=document.getElementById('sg'+i+need);box.scrollIntoView({block:'center'});box.focus({preventScroll:true});
+      toast((need==='d'?'날짜를':need==='ot'?(ocrKind==='stay'?'체크아웃 시각을':'반납 시각을'):({flight:'출발 시각을',stay:'체크인 시각을',rentcar:'대여 시각을'}[ocrKind]||'시각을'))+' 골라 주세요');return;}}
   for(i=0;i<segs.length;i++){var g=segs[i];
     if(!g.from&&!g.to&&!g.flight)continue;
     var di=dayIndexFor(t,g.date);
@@ -3644,7 +3682,7 @@ async function addSuggestion(i){
   const f=findDup(t,obj.cat,gapCtx.date,obj.time,obj.title,'',obj);
   if(f){confirmDupOne(t,gapCtx.di,obj,f);return;}
   aiDrop('gap_'+gapCtx.prev._id);
-  pushItem(t,gapCtx.di,obj);if(await save()){window.__justAdded=obj._id;closeOv();toast('일정에 추가했어요');rerender();markFresh();}
+  await commitPlan(t,[{di:gapCtx.di,obj}]);
 }
 
 /* 2026-10-26: '무엇을 추가할까요?' 선택 화면을 없앴습니다 — 바로 입력 칸이 열리고, 예약 문자·사진은 그 안의 버튼으로 */
@@ -3746,10 +3784,8 @@ async function saveAddItem(){const t=trip(curTrip);const title=$('aTitle').value
   takeGeo('aPlace',obj,t);
   const f=findDup(t,obj.cat,t.days[di].date,obj.time,obj.title,'',obj);
   if(f){confirmDupOne(t,di,obj,f);return;}
-  if(doneBusy('aDone'))return;
-  pushItem(t,di,obj);
-  if(await doneRun('aDone',save,'추가됐어요')){window.__justAdded=obj._id;closeOv();rerender();markFresh();}
-  else{unpushItem(t.id,obj);rerender();}}
+  if(!sheetIsCurrent($('aTitle')))return;      /* 두 번 눌러도 한 번만 */
+  await commitPlan(t,[{di,obj}]);}
 /* 한 건 중복 확인 */
 function confirmDupOne(t,di,obj,f){
   window.__dupOne={t:t,di:di,obj:obj};
@@ -3759,8 +3795,7 @@ function confirmDupOne(t,di,obj,f){
     +'<p class="muted small" style="margin:0 0 14px">그래도 추가하시겠어요?</p>'
     +'<div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="closeOv()">취소</button>'
     +'<button class="btn brand" style="flex:1" onclick="dupOneGo()">그래도 추가</button></div>');}
-async function dupOneGo(){var d=window.__dupOne;if(!d)return;
-  pushItem(d.t,d.di,d.obj);if(await save()){window.__justAdded=d.obj._id;closeOv();toast('추가했습니다');afterItemsSaved();markFresh();}else{unpushItem(d.t.id,d.obj);rerender();}}
+async function dupOneGo(){var d=window.__dupOne;if(!d)return;window.__dupOne=null;await commitPlan(d.t,[{di:d.di,obj:d.obj}]);}
 function openEditItem(id){const f=itemById(id);if(!f)return;const it=f.it;const t=trip(curTrip);
   window.__editTripDraft=window.FB.createDraft?window.FB.createDraft(t):TravelCore.clone(t);
   const catOpts=CAT_ORDER.map(k=>`<option value="${k}" ${k===it.cat?'selected':''}>${CAT[k].name}</option>`).join('');
@@ -3770,8 +3805,8 @@ function openEditItem(id){const f=itemById(id);if(!f)return;const it=f.it;const 
     `<option value="${i}" ${i===curIdx?'selected':''}>${mdLabel(d.date)}(${dowOf(d.date)}) ${dayOrd(i)}</option>`).join('');
   openSheet(`<div class="grab"></div><h3>일정 수정</h3>
     <label class="fld">분류</label>${catPicker('eCat',it.cat)}
-    <div class="row" style="gap:10px">
-      <div style="flex:1.4;min-width:0"><label class="fld">날짜(Day)</label><select class="input" id="eDay">${dayOpts}</select></div>
+    <div class="row" style="gap:8px;align-items:flex-start">
+      <div style="flex:1.5;min-width:0"><label class="fld">날짜</label><select class="input" id="eDay">${dayOpts}</select></div>
       <div style="flex:1;min-width:0"><label class="fld">시간</label><input class="input" id="eTime" type="time" lang="ko-KR" value="${esc(it.time)}"></div></div>
     <label class="fld">제목</label><input class="input" id="eTitle" value="${esc(it.title)}">
     <label class="fld">장소</label><input class="input" id="ePlace" value="${esc(it.place||'')}" autocomplete="off" maxlength="200">
@@ -3797,7 +3832,7 @@ function delItem(id){openModal(`<b style="font-size:16px">이 일정을 삭제�
   <p class="muted small" style="margin:8px 0 16px">삭제하면 되돌릴 수 없습니다.</p>
   <div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" onclick="closeOv()">취소</button>
   <button class="btn" style="flex:1;background:#B3202E" onclick="doDelItem('${id}')">삭제</button></div>`);}
-async function doDelItem(id){const t=trip(curTrip);(t.days||[]).forEach(d=>{d.items=(d.items||[]).filter(x=>x._id!==id);});
+async function doDelItem(id){PENDING_ADD.delete(id);const t=trip(curTrip);(t.days||[]).forEach(d=>{d.items=(d.items||[]).filter(x=>x._id!==id);});
   if(await save()){closeOv();toast('삭제했습니다');rerender();}}
 function askDeleteTrip(){openModal(`<b style="font-size:16px">여행을 삭제할까요?</b>
   <p class="muted small" style="margin:8px 0 16px">모든 일정·의견이 함께 사라지며 되돌릴 수 없습니다.</p>
@@ -4154,18 +4189,19 @@ function parsePaste(){const txt=$('pbox').value.trim();if(!txt){toast('먼저 �
   const t=trip(curTrip);
   const dayOpts=(t.days||[]).map((d,i)=>`<option value="${i}" ${d.date===iso?'selected':''}>${mdLabel(d.date)}(${dowOf(d.date)}) ${dayOrd(i)}</option>`).join('');
   const catOpts=CAT_ORDER.map(k=>`<option value="${k}" ${k===cat?'selected':''}>${CAT[k].name}</option>`).join('');
-  $('pres').innerHTML=`<div class="eyebrow">${svg('i-check','ic')} 이렇게 정리했어요 (확인 후 저장)</div>
+  $('pres').innerHTML=`<div class="eyebrow" style="margin-top:24px">${svg('i-check','ic')} 이렇게 정리했어요 (확인 후 저장)</div>
     <div class="card"><div class="row" style="margin-bottom:12px"><div class="tile" style="background:${CAT_BG[cat]};color:${CAT[cat].color}">${svg(CAT[cat].icon)}</div>
         <div style="flex:1"><b>${esc(parsed.title)}</b><div class="muted small" style="margin-top:3px">${iso||'날짜 인식 필요'} ${time}</div>
         <div class="muted small">${esc(parsed.sub||'-')}</div></div></div>
-      <label class="fld">분류</label><select class="input" id="pcat">${catOpts}</select>
-      <label class="fld">저장할 날짜(Day)</label><select class="input" id="pday">${dayOpts}</select>
+      <label class="fld">분류</label>${catPicker('pcat',cat)}
+      <label class="fld">저장할 날짜</label><select class="input" id="pday">${dayOpts}</select>
       <button class="btn brand" onclick="savePaste()">${svg('i-check','ic')} 이 여행에 저장</button></div>`;}
 async function savePaste(){const t=trip(curTrip);const di=parseInt($('pday').value)||0;parsed.cat=$('pcat').value;
   const obj={_id:uid(),cat:parsed.cat,time:parsed.time,title:parsed.title,place:parsed.place,sub:parsed.sub,by:ME.name,createdBy:ME.uid,comments:[]};
   const f=findDup(t,obj.cat,t.days[di].date,obj.time,obj.title,'',obj);
   if(f){confirmDupOne(t,di,obj,f);return;}
-  pushItem(t,di,obj);curDay=di;if(await save()){toast('저장했습니다');routeTo('detail');}}
+  if(!$('pres').innerHTML)return;$('pres').innerHTML='';      /* 두 번 눌러도 한 번만 */
+  await commitPlan(t,[{di:di,obj:obj}]);}
 
 /* ---- 추억 ---- */
 
@@ -5489,7 +5525,7 @@ function openClone(){
     <label class="fld">복제할 여행</label>
     <select class="input" id="clSrc">${done.map(t=>`<option value="${t.id}">${esc(t.title)} (${t.start})</option>`).join('')}</select>
     <label class="fld">새 여행 제목</label><input class="input" id="clTitle" placeholder="예: 제주 여행 2026">
-    <label class="fld">새 출발일</label><input class="input" type="date" id="clStart">
+    <label class="fld">새 출발일</label>${whenInput('date','clStart','','')}
     <button class="btn brand" onclick="doClone()">${svg('i-check','ic')} 복제하기</button>`);}
 async function doClone(){
   const src=trip(document.getElementById('clSrc').value); if(!src)return;
@@ -6093,7 +6129,8 @@ function centerInput(el){
   const sc=el.closest('#ovc')||el.closest('.screen');
   if(!sc){ try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){} return; }
   const r=el.getBoundingClientRect(), sr=sc.getBoundingClientRect();
-  const to=sc.scrollTop+(r.top-sr.top)-(sr.height/2-r.height/2);
+  const gap=el._pl?48:(sr.height-r.height)/2;              // 장소 칸은 위쪽에 두어 아래 추천 목록이 보이게 합니다
+  const to=sc.scrollTop+(r.top-sr.top)-gap;
   try{ sc.scrollTo({top:Math.max(0,to),behavior:'smooth'}); }catch(_){ sc.scrollTop=Math.max(0,to); }
 }
 function setupKeyboardFix(){
@@ -6103,14 +6140,19 @@ function setupKeyboardFix(){
      예전에는 이 함수가 도는 순간의 vv.height 를 기준으로 삼았는데,
      그때 이미 키보드가 떠 있으면 기준이 작게 잡혀 보정이 아예 안 걸렸습니다.
      (앱을 켜자마자 키보드가 뜨는 경우가 정확히 이 상황이었습니다) */
-  const baseOf=function(){return Math.max(window.innerHeight||0, vv.height);};
-  let base=baseOf();
+  const baseOf=function(){return Math.max(document.documentElement.clientHeight||0, window.innerHeight||0, vv.height);};
+  let base=baseOf(), last=0, timer=0;
   function apply(){
     if(vv.scale>1.02){phone.style.height='';return;}   // 확대 중에는 건드리지 않음
-    base=Math.max(base, baseOf());
+    base=baseOf();                                     // 지금 창 높이와 견줍니다. 예전 최댓값과 견주면 창을 줄이거나 돌렸을 때도 키보드로 착각했습니다
     const kb=base-vv.height;                           // 키보드가 가린 높이
     const up=kb>120;
     phone.style.height = up ? vv.height+'px' : '';
+    /* 창이 줄어든 '뒤에' 한 번 더 맞춥니다. 먼저 맞추면 줄어들면서 적던 칸이 다시 화면 밖으로 밀립니다 (실제 아이폰 확인) */
+    if(up&&Math.abs(vv.height-last)>20){
+      clearTimeout(timer);
+      timer=setTimeout(function(){const a=document.activeElement;if(a&&a.matches('input,textarea'))centerInput(a);},140);}
+    last=up?vv.height:0;
     document.body.classList.toggle('kb-up',up);        // 키보드 중에는 표지를 접어 입력칸에 자리를 줍니다
     /* 아이폰은 키보드가 뜨면 페이지 자체를 위로 밀어 올립니다. 그래서 입력칸이 화면 밖으로
        사라졌습니다. 밀린 만큼 도로 내려 줍니다. */
@@ -6128,7 +6170,8 @@ function setupKeyboardFix(){
   /* 누른 입력칸을 화면 가운데로 (키보드가 다 올라온 뒤에) */
   document.addEventListener('focusin',function(e){
     const el=e.target;
-    if(!el||!el.matches||!el.matches('input,textarea,select'))return;
+    /* 날짜·시간·선택 칸은 키보드 대신 고르기 창이 그 자리에 뜹니다. 화면을 옮기면 창이 엉뚱한 곳을 가리킵니다 (실제 아이폰 확인) */
+    if(!el||!el.matches||!el.matches('input:not([type=date],[type=time],[type=checkbox],[type=radio],[type=file]),textarea'))return;
     setTimeout(function(){ apply(); centerInput(el); },300);
     setTimeout(function(){ apply(); centerInput(el); },650);   // 키보드가 늦게 뜨는 기기 대비
   });
@@ -6537,7 +6580,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.6.0 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.6.1 (2026-12-22)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');
@@ -6548,7 +6591,7 @@ let lastTripsAt=0;
 /* 2026-10-19: 폰에서 다른 앱에 다녀오면 실시간 연결이 끊긴 채 남을 수 있어, 돌아올 때 목록을 다시 구독합니다 */
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&ME.uid&&window.FB&&window.FB.reloadTrips&&Date.now()-lastTripsAt>45000)window.FB.reloadTrips(); });
 window.addEventListener('online',()=>{ if(ME.uid&&window.FB&&window.FB.reloadTrips)window.FB.reloadTrips(); });
-window.onTrips=function(list){TRIPS=list;TRIPS_READY=true;lastTripsAt=Date.now();
+window.onTrips=function(list){TRIPS=list;keepPending();TRIPS_READY=true;lastTripsAt=Date.now();
   if(window.FB&&window.FB.syncTripCount)window.FB.syncTripCount(list.length+((window.__invalidTrips||[]).length));
   if(curTrip&&!trip(curTrip))curTrip=null;
   if(!curTrip){const act=TRIPS.filter(t=>t.status!=='done');if(act.length)curTrip=act[0].id;}
@@ -6580,13 +6623,13 @@ function doneBusy(id){const w=$(id);return !!(w&&w.className.indexOf(' s')>=0);}
 async function doneRun(id,work,doneText){
   const w=$(id);if(!w)return await work();
   w.classList.add('s1');                                   // 줄어들며 고리
-  const r=await Promise.all([work(),axWait(600)]);          // 저장이 빨라도 고리는 0.6초는 보이게
+  const r=await Promise.all([work(),axWait(300)]);          // 저장이 빨라도 고리는 0.3초는 보이게
   if(!r[0]){w.classList.remove('s1');return false;}
   w.classList.remove('s1');w.classList.add('s2');          // 체크 선 그리기
-  await axWait(380);
+  await axWait(260);
   w.classList.remove('s2');w.classList.add('s3');          // 펴지며 '추가됐어요'
   const l=w.querySelector('.lbl');if(l)l.textContent=doneText;
-  await axWait(700);
+  await axWait(260);                                        // 2026-12-22: 0.7초 → 0.26초 (저장 뒤 기다리는 느낌을 줄임)
   return true;}
 /* 방금 넣은(고친) 일정 줄이 자리 잡는 모습 — 왼쪽에서 살짝, 옅은 주황이 가라앉음 */
 function markFresh(){const id=window.__justAdded;if(!id)return;window.__justAdded=null;
