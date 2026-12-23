@@ -417,6 +417,26 @@
     if(!addrHit||(opt||{}).picked||/\d/.test(q)||!AREA.test(addrHit.addr||'')||/(?:구|읍|면|동|해변|해수욕장)$/.test(last)||(list||[]).some(r=>alias(r.name)===alias(last)+'해변'))return '';
     return q+' 해수욕장';
   }
+  /* "서면"·"미포"·"동성로"처럼 동네를 부르는 이름 (v12.9.3). 여행 지역 밖으로 잡혔거나 못 찾았을 때만 여행 지역을 붙여 다시 찾습니다.
+     다른 도시 이름("김포"·"대전")은 정말 그곳일 수 있어 그대로 둡니다. 돌려주는 말이 비어 있으면 다시 찾지 않습니다 */
+  function nearQuery(q,match,addrHit,opt){
+    const o=opt||{}, near=tripWords(o.region), n=alias(q), first=String(o.region||'').trim().split(/[\s,·/]+/)[0];
+    if(!near.length||first.length<2||o.picked||n.length<2||/\d/.test(q)||isOwnPlace(q)||near.some(x=>n.includes(x)))return '';
+    if(match?inRegion(match.addr,o.region):o.title&&!addrHit)return '';
+    if(addrHit&&(!/\s/.test(addrHit.addr)||/(?:시|군|도)$/.test(addrHit.addr)))return '';
+    return first+' '+q;
+  }
+  /* 다시 찾은 것에서 고르기: 그 지역의 주소가 있으면 그곳, 없으면 그 이름이 붙은 곳들이 1.2km 안에 모여 있는 자리(역이 있으면 역) */
+  function nearPlace(q,addrs,list,opt){
+    const o=opt||{}, n=alias(q), a=(addrs||[]).find(x=>inRegion(x.addr,o.region)&&alias(String(x.addr).split(' ').pop()).startsWith(n));
+    if(a)return a;
+    const c=(list||[]).filter(r=>alias(r.name).includes(n)&&inRegion(r.addr,o.region));
+    if(c.some(r=>alias(r.cat)===n)||c.filter(r=>alias(r.name).startsWith(n)&&/점$/.test(r.name)).length*2>c.length)return null;   /* 체인점 */
+    const around=r=>c.filter(x=>distanceKm(r,x)<=1.2), best=c.reduce((m,r)=>{const g=around(r);return g.length>m.g.length?{r,g}:m;},{r:null,g:[]});
+    if(best.g.length<4||best.g.length<c.length*.6)return null;
+    const at=best.g.find(r=>alias(r.name).startsWith(n+'역'))||best.r;
+    return {name:q,addr:String(at.addr).split(' ').slice(0,3).join(' '),lat:at.lat,lng:at.lng};
+  }
   /* list: [{name,addr,lat,lng}] 검색 순서대로 · addrHit: 주소 검색 결과 또는 null · opt.region: 여행 지역 · opt.picked: 목록에서 직접 고른 이름 */
   function matchPlace(q,list,addrHit,opt){
     const o=opt||{}, n=alias(q); if(!n)return null;
@@ -455,9 +475,9 @@
       if(!far)return main[0];
       const near=String(o.region||'').split(/[\s,·/]+/).map(alias).filter(x=>x.length>=2);
       const here=main.filter(r=>near.some(x=>alias(r.addr).includes(x)));   /* 이름이 같은 곳이 여러 지역에 있으면 여행 지역 것만 */
-      return exact.length&&here.length?here[0]:null;               /* 가게 이름만 적어 지점이 여럿이면 고르지 않습니다 */
+      return exact.length&&here.length?here[0]:addrHit&&inRegion(addrHit.addr,o.region)?addrHit:null;               /* 가게 이름만 적어 지점이 여럿이면 고르지 않습니다 */
     }
     return addrHit||null;
   }
-  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, beachQuery, inRegion, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, beachQuery, nearQuery, nearPlace, inRegion, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
 });

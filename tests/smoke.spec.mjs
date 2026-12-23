@@ -543,6 +543,19 @@ test('장소: 해운대는 구청이 아니라 해수욕장, 첫 검색에 없�
   expect(r.list, '덧붙인 검색은 고를 때만 쓰고 후보 목록은 그대로').toBe('망산도'); expect(r.asked).toBe('부산 해운대,부산 송정,부산 송정 해수욕장,남포동'); expect(r.go).toBe('해운대해수욕장');
   expect(errors).toEqual([]);
 });
+test('장소: 서면은 충남이 아니라 여행 지역 부산에서 찾고, 못 찾으면 원래 결과를 쓴다 (v12.9.3)', async ({ page }) => {
+  const errors = await boot(page, { trips: [TRIP('t1', '부산 여행', '2099-01-09', '2099-01-10', [ITEM('a', 'plan', '18:00', '서면 구경')], { place: '부산 해운대' })] });
+  await page.evaluate(FAKE_KAKAO);
+  const r = await page.evaluate(async () => {
+    const S = kakao.maps.services, asked = [], A = { '서면': '충남 서천군 서면', '명동': '서울 중구 명동' }, K = { '부산 서면': ['서면시장', '서면역 부산1호선', '부산서면우체국', '서면교차로'] };
+    S.Geocoder = function () { this.addressSearch = (q, cb) => { asked.push(q); cb(A[q] ? [{ address_name: A[q], y: 36.1, x: 126.6 }] : [], A[q] ? 'OK' : 'ZERO'); }; };
+    S.Places = function () { this.keywordSearch = (q, cb) => cb((K[q] || []).map((n, i) => ({ place_name: n, address_name: '부산 부산진구 부전동 ' + i, road_address_name: '', category_name: '교통 > 장소', y: 35.157 + i / 1e4, x: 129.059 })), K[q] ? 'OK' : 'ZERO'); };
+    const show = async q => { const x = await placeLookup(q, { region: '부산 해운대' }); return x.match && x.match.addr; }, o = { a: await show('서면'), b: await show('명동'), asked: asked.join() };
+    openTrip('t1'); selDay(0); await new Promise(r => setTimeout(r, 900)); o.map = [...document.querySelectorAll('#detail .map[data-done]')].map(m => m.dataset.place).join(); return o;
+  });
+  expect(r).toEqual({ a: '부산 부산진구 부전동', b: '서울 중구 명동', asked: '서면,부산 서면,명동,부산 명동', map: '서면' });
+  expect(errors).toEqual([]);
+});
 test('장소: 제목만 적어도 지도가 나오고, 우리만 아는 곳은 틀린 지도 대신 주소를 적게 한다 (v12.6.0)', async ({ page }) => {
   const t = TRIP('t1', '부산 여행', '2099-01-09', '2099-01-10', [ITEM('a', 'stay', '10:00', '조선호텔 그랜드조선 부산'), ITEM('b', 'plan', '13:00', '점심'), { ...ITEM('c', 'plan', '15:00', '할머니댁 들르기', '할머니댁'), map: true }, ITEM('d', 'plan', '18:00', '해동용궁사')], { place: '부산 해운대' });
   const errors = await boot(page, { trips: [t] });

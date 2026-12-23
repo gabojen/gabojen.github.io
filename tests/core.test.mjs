@@ -159,6 +159,21 @@ test('pickScene: 여행지에 맞는 풍경 — 울산·군산은 산이 아니�
     ['춘천','서울에서 출발해 세부 일정 정하기','2027-04-10','lake'],['남이섬','','2027-10-10','lake'],['관악산','','2027-10-10','mount-autumn'],['테니스장','','2027-10-10','hills-autumn'],['','','','hills-winter'],['무주 스키장','','2027-03-02','hills-winter']];
   for (const [p, t, d, want] of S) { const got = C.pickScene(p, t, d); if (got !== want) throw new Error(`${p}/${t}/${d}: ${got} (기대 ${want})`); }
 });
+test('동네 별칭: 서면·동성로는 여행 지역에서 다시 찾고, 체인점과 다른 도시는 그대로 (v12.9.3)', () => {
+  const eq = (got, want, why) => { if (got !== want) throw new Error(`${why}: ${got} (기대 ${want})`); };
+  const A = addr => ({ name: 'x', addr, lat: 36, lng: 127 }), P = { region: '부산 해운대' };
+  eq(C.nearQuery('서면', A('충남 서천군 서면'), A('충남 서천군 서면'), P), '부산 서면', '밖으로 잡히면 다시 찾기');
+  eq(C.nearQuery('달맞이', null, null, P), '부산 달맞이', '못 찾았을 때도');
+  eq(C.nearQuery('서면', null, A('충남 서천군 서면'), { ...P, title: true }), '부산 서면', '제목이어도 지명이면');
+  for (const [q, m, h, o] of [['전포', A('부산 부산진구 전포동'), A('부산 부산진구 전포동'), P], ['김포', A('경기 김포시'), A('경기 김포시'), P], ['대전', A('대전'), A('대전'), P], ['서면', A('충남 서천군 서면'), A('충남 서천군 서면'), {}], ['달맞이', null, null, { ...P, title: true }], ['할머니댁', null, null, P], ['부산 서면', null, null, P], ['서면', null, null, { ...P, picked: true }]]) eq(C.nearQuery(q, m, h, o), '', '다시 찾지 않음 ' + q);
+  const K = (name, lat, lng, cat = '식당', addr = '부산 부산진구 부전동 1') => ({ name, addr, cat, lat, lng }), near = [K('서면시장', 35.156, 129.058), K('부산서면우체국', 35.157, 129.059), K('서면역 부산1호선', 35.158, 129.059, '부산1호선'), K('서면교차로', 35.1575, 129.0592)];
+  const s = C.nearPlace('서면', [], near, P); eq(s && [s.name, s.addr, s.lat].join(), '서면,부산 부산진구 부전동,35.158', '모여 있으면 역 자리');
+  eq(C.nearPlace('동성로', [A('전남 강진군 강진읍 동성로'), { ...A('대구 중구 동성로'), lat: 35.8 }], [], { region: '대구' }).lat, 35.8, '지역의 주소가 먼저');
+  eq(C.nearPlace('서면', [], near.slice(0, 3), P), null, '몇 곳 안 되면 고르지 않음');
+  eq(C.nearPlace('명동', [], [K('명동칼국수', 35.1, 129.03), K('명동주차장', 35.17, 129.07), K('명동초등학교', 35.2, 129.1), K('명동빌라', 35.15, 129.11)], P), null, '흩어져 있으면 고르지 않음');
+  eq(C.nearPlace('별난커피', [], [1, 2, 3, 4].map(i => K('별난커피 서면' + i + '점', 35.157, 129.059)), P), null, '체인점');
+  eq(C.nearPlace('별난커피', [], [1, 2, 3, 4].map(i => K('별난커피 ' + i, 35.157, 129.059, '별난커피')), P), null, '체인점(분류 이름)');
+});
 test('isMountPlace: 풍경 그림이 늘어도 산 스탬프는 그대로 (v12.9.0)', () => {
   for (const p of ['고흥 팔영산','단양 소백산','춘천 삼악산','공주 태화산','대구 팔공산','원주 치악산','지리산']) if (!C.isMountPlace(p)) throw new Error('산인데 놓침: ' + p);
   for (const p of ['춘천','울산','군산','대전','단양','속초','울산바위','','부산 해운대']) if (C.isMountPlace(p)) throw new Error('산이 아닌데 산: ' + p);

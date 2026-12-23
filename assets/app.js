@@ -1247,7 +1247,10 @@ function placeLookup(q,opt){return new Promise(res=>{
     run(cb=>new S.Places().keywordSearch(q,cb),first=>more(first,k=>{
       const list=k.map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name||'',cat:(x.category_name||'').split('>').pop().trim(),lat:+x.y,lng:+x.x,all:[x.address_name,x.road_address_name].filter(Boolean).join(' ')}));
       const m=TravelCore.matchPlace(q,list.map((x,n)=>({n,name:x.name,addr:x.all,lat:x.lat,lng:x.lng})),hit,opt);
-      res({match:m&&m.n!==undefined?list[m.n]:m,list:list.slice(0,first.length||list.length),failed});
+      const done=match=>res({match,list:list.slice(0,first.length||list.length),failed}), found=m&&m.n!==undefined?list[m.n]:m, again=TravelCore.nearQuery(q,found,hit,opt);
+      if(!again){done(found);return;}
+      run(cb=>new S.Geocoder().addressSearch(again,cb),x=>run(cb=>new S.Places().keywordSearch(again,cb),y=>done(TravelCore.nearPlace(q,x.map(v=>({name:q,addr:v.address_name,lat:+v.y,lng:+v.x})),
+        y.map(v=>({name:v.place_name,addr:v.address_name||'',cat:(v.category_name||'').split('>').pop().trim(),lat:+v.y,lng:+v.x})),opt)||found)));
     }));
   });});}
 const placeSig=(place,note)=>[note.addr,note.picked?1:0,(trip(curTrip)||{}).place||''].join('|');
@@ -6688,7 +6691,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.9.2 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.9.3 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');
