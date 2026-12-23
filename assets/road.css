@@ -420,3 +420,7 @@ body.kb-up :is(.sheet,#ocrOut)>:is(.btn.brand,.donebtn):last-child{position:rela
 .road .photo.v2,.road .photo.v4{background-size:150%;background-position:0 66%}.road .photo.v3,.road .photo.v5{background-size:150%;background-position:100% 66%}
 .mb .bk.sm.v1{background-size:auto 175%;background-position:0 74%}.mb .bk.sm.v2{background-size:auto 175%;background-position:100% 74%}
 .mb .bk.sm.v3{background-size:auto 250%;background-position:0 66%}.mb .bk.sm.v4{background-size:auto 250%;background-position:100% 66%}.mb .bk.sm.v5{background-size:auto 210%;background-position:50% 78%}
+/* 메일 인증 안내 창 (v12.9.4) */
+#ovc .vf .vf-x{display:flex;justify-content:flex-end;margin-bottom:6px}#ovc .vf h3{margin:0 0 12px;font-size:21px;line-height:1.35;word-break:keep-all}
+#ovc .vf p{margin:0 0 10px;font-size:16px;line-height:1.6;word-break:keep-all}#ovc .vf .vf-to b{display:block;overflow-wrap:anywhere;word-break:normal}#ovc .vf :is(.vf-to,.vf-p) span{color:var(--muted)}
+#ovc .vf .vf-p{min-height:3.2em}#ovc .vf .vf-note:empty{display:none}#ovc .vf .vf-note{font-weight:700}#ovc .vf .btn{width:100%;margin-top:8px}#ovc .vf .lnk{display:block;margin:10px auto 0;min-height:44px}

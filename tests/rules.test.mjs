@@ -51,9 +51,10 @@ await test('내 여행 목록(list)은 구성원 조건이 있어야 한다', as
 });
 
 /* ── 여행 만들기 ── */
-await test('인증 회원이 자기 한 명으로 여행을 만든다 / 미인증·남 끼워 넣기 거부', async () => {
+await test('회원이 자기 한 명으로 여행을 만든다 (메일 인증 없이도) / 비로그인·남 끼워 넣기 거부', async () => {
   await assertSucceeds(setDoc(doc(as('owner'), 'trips', 'new1'), tripDoc('new1', { _rev: 1 })));
-  await assertFails(setDoc(doc(as('owner', false), 'trips', 'new2'), tripDoc('new2', { _rev: 1 })));
+  await assertSucceeds(setDoc(doc(as('owner', false), 'trips', 'new2'), tripDoc('new2', { _rev: 1 })));
+  await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'trips', 'new4'), tripDoc('new4', { _rev: 1 })));
   await assertFails(setDoc(doc(as('owner'), 'trips', 'new3'), tripDoc('new3', { _rev: 1, members: [member('owner', 'a'), member('x', 'b')], memberUids: ['owner', 'x'] })));
 });
 
@@ -87,16 +88,19 @@ await test('여행 삭제는 주인만', async () => {
 
 /* ── 초대 링크·참여·나가기 ── */
 const token = 'a'.repeat(40);
-await test('초대: 주인만 7일 이내 토큰을 만들고, 초대받은 인증 회원은 토큰으로 자기만 추가한다', async () => {
+await test('초대: 주인만 7일 이내 토큰을 만들고, 초대받은 회원은 메일 인증 없이도 토큰으로 자기만 추가한다', async () => {
   const exp = Timestamp.fromMillis(Date.now() + 3 * 86400000);
   await assertFails(setDoc(doc(as('mate'), 'invites', token), { tripId: 'trip1', createdBy: 'mate', expiresAt: exp, revoked: false }));
   await assertFails(setDoc(doc(as('owner'), 'invites', 'b'.repeat(40)), { tripId: 'trip1', createdBy: 'owner', expiresAt: Timestamp.fromMillis(Date.now() + 30 * 86400000), revoked: false }));
+  await assertFails(setDoc(doc(as('owner', false), 'invites', token), { tripId: 'trip1', createdBy: 'owner', expiresAt: exp, revoked: false }));
   await assertSucceeds(setDoc(doc(as('owner'), 'invites', token), { tripId: 'trip1', createdBy: 'owner', expiresAt: exp, revoked: false }));
   const cur = await readRaw('trips', 'trip1');
   const joined = { ...cur, members: [...cur.members, member('guest', '손님')], memberUids: [...cur.memberUids, 'guest'], _joinToken: token };
   await assertFails(setDoc(doc(as('guest'), 'trips', 'trip1'), { ...joined, _joinToken: 'c'.repeat(40) }));
   await assertFails(setDoc(doc(as('guest'), 'trips', 'trip1'), { ...joined, members: [...cur.members, member('guest', '손님'), member('z', 'z')], memberUids: [...cur.memberUids, 'guest', 'z'] }));
-  await assertSucceeds(setDoc(doc(as('guest'), 'trips', 'trip1'), joined));
+  await assertSucceeds(getDoc(doc(as('guest', false), 'invites', token)));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'invites', token)));
+  await assertSucceeds(setDoc(doc(as('guest', false), 'trips', 'trip1'), joined));
 });
 await test('참여한 뒤 토큰이 남은 여행도 구성원은 일정을 저장할 수 있다 (_joinToken 유지)', async () => {
   const cur = await readRaw('trips', 'trip1');
@@ -112,6 +116,7 @@ await test('나가기: 주인 아닌 구성원이 자기만 뺀다 / 남을 빼�
 /* ── 사진·프로필·통계 ── */
 await test('사진: 구성원만 올리고, 올린 본인·주인만 지운다', async () => {
   await assertSucceeds(setDoc(doc(as('mate'), 'photos', 'p1'), { tripId: 'trip2', u: 'data:image/jpeg;base64,AAA', by: '동행', uid: 'mate', at: 1 }));
+  await assertSucceeds(setDoc(doc(as('mate', false), 'photos', 'p3'), { tripId: 'trip2', u: 'data:image/jpeg;base64,AAA', by: '동행', uid: 'mate', at: 1 }));
   await assertFails(setDoc(doc(as('stranger'), 'photos', 'p2'), { tripId: 'trip2', u: 'x', by: 'x', uid: 'stranger', at: 1 }));
   await assertFails(deleteDoc(doc(as('stranger'), 'photos', 'p1')));
   await assertSucceeds(deleteDoc(doc(as('owner'), 'photos', 'p1')));

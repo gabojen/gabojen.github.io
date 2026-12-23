@@ -1,5 +1,7 @@
 ═══════════════════════════════════════════════════════════════
   여행가보젠 · Firestore 보안 규칙  (그대로 복사해서 붙여넣으세요)
+  ※ 2026-12-23 9판 — 메일 인증 없이도 초대받은 여행 참여·사진 올리기·새 여행 만들기 가능.
+     초대 링크 만들기와 모두에게 보이는 글(추천·도움돼요·신고)은 그대로 메일 인증이 필요합니다.
   ※ 2026-10-19 8판 — 도움돼요(recVotes)·일정에 담은 횟수(placeStats)·운영자 이달의 추천(picks) 추가.
      콘솔에 다시 붙여넣고 [게시]해야 이 기능들이 열립니다.
 ═══════════════════════════════════════════════════════════════
@@ -86,7 +88,7 @@ service cloud.firestore {
     }
     // An invite reveals only its trip reference and expiry, never the private trip body.
     match /invites/{token} {
-      allow get: if verified();
+      allow get: if signedIn();   // 토큰(40자)을 아는 사람만 읽을 수 있습니다
       allow list: if verified() && resource.data.createdBy == request.auth.uid;
       allow create: if verified() && token.matches('^[a-f0-9]{40}$')
         && request.resource.data.keys().hasOnly(['tripId','createdBy','expiresAt','revoked'])
@@ -103,7 +105,7 @@ service cloud.firestore {
     }
     match /photos/{photoId} {
       allow read: if member(resource.data.tripId) || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if verified() && member(request.resource.data.tripId)
+      allow create: if member(request.resource.data.tripId)
         && request.resource.data.keys().hasOnly(['tripId','u','by','uid','at'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.u is string && request.resource.data.u.size() <= 700000
@@ -135,7 +137,7 @@ service cloud.firestore {
         let d=request.resource.data;
         let added=d.members.removeAll(resource.data.members);
         let invite=get(/databases/$(database)/documents/invites/$(d._joinToken)).data;
-        return verified() && !(request.auth.uid in resource.data.memberUids)
+        return signedIn() && !(request.auth.uid in resource.data.memberUids)
           && d.diff(resource.data).affectedKeys().hasOnly(['members','memberUids','_joinToken'])
           && d._joinToken.matches('^[a-f0-9]{40}$')
           && invite.tripId == tripId && invite.revoked == false && invite.expiresAt > request.time
@@ -153,9 +155,9 @@ service cloud.firestore {
           && d.members == resource.data.members.removeAll(removed);
       }
       // A transaction may check a new random ID before creating a document.
-      allow get: if isMember() || (verified() && !exists(/databases/$(database)/documents/trips/$(tripId)));
+      allow get: if isMember() || (signedIn() && !exists(/databases/$(database)/documents/trips/$(tripId)));
       allow list: if isMember();
-      allow create: if verified() && shape() && request.resource.data.owner == request.auth.uid
+      allow create: if signedIn() && shape() && request.resource.data.owner == request.auth.uid
         && request.resource.data.memberUids == [request.auth.uid]
         && request.resource.data.members[0].uid == request.auth.uid;
       allow update: if shape() && request.resource.data.owner == resource.data.owner

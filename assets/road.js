@@ -265,7 +265,7 @@ renderTrips=function(){
   const act=sortTrips(TRIPS.filter(t=>t.status!=='done'&&ddayOf(t)!=='종료'));
   const view=sceneViews(act);
   const rows=act.map((t,k)=>`<div class="stop trip ${k?'':'next'}"><span class="mk">${svg('i-suitcase')}</span><button class="rh" onclick="openTrip('${jt(t.id)}')"><span class="tm"><b>${ddayOf(t)==='여행중'?'여행 중':ddayOf(t)}</b>${dayShort(t.start)}–${dayShort(t.end)}</span><span class="nm">${esc(t.title)}</span><span class="pl">${esc(t.place)}</span><span class="photo${view(t)}" style="background-image:${coverArt(t)}"></span></button><button class="who" aria-label="${esc(t.title)} 함께 가는 사람 보기" onclick="curTrip='${jt(t.id)}';openMembers()">${avatarRow(t,4)}<span>${esc(t.groupType||'함께')} ${memberCount(t)}명</span></button></div>`).join('');
-  box.innerHTML=`<div class="road">${verifyBar()}<div class="rail">${rows||msgStop('i-plus','예정된 여행이 없어요','여행지와 날짜만 고르면 함께 보는 일정이 생겨요.',txtBtn('i-plus','새 여행 만들기','openCreateTrip()'))}</div>
+  box.innerHTML=`<div class="road"><div class="rail">${rows||msgStop('i-plus','예정된 여행이 없어요','여행지와 날짜만 고르면 함께 보는 일정이 생겨요.',txtBtn('i-plus','새 여행 만들기','openCreateTrip()'))}</div>
     <div class="todo">${txtBtn('i-camera','지난 여행 보기',"switchTab('history')")}${txtBtn('i-key','초대 링크로 참여하기','joinPrompt()')}</div></div>`;
   afterRender();
 };

@@ -439,7 +439,7 @@ function authMode(m){if(authBusy)return;authTab=m; $("signupConsent").hidden=m!=
     rl.textContent='비밀번호를 잊으셨나요?';rl.style.fontSize='';}
   const nt=$('authNote');
   if(nt)nt.innerHTML = (m==='signup')
-    ? '가입하면 <b>인증 메일</b>이 갑니다. 메일의 링크를 한 번 눌러 주세요.<br>계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.'
+    ? '가입하면 바로 여행을 만들거나 참여할 수 있어요.<br>계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.'
     : '처음이시면 위 <b>회원가입</b> 탭을 눌러 계정을 만들어 주세요.<br>계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.';
 }
 function authError(msg){$('authErr').innerHTML=`<div class="err">${esc(msg)}</div>`;}
@@ -469,7 +469,7 @@ function isTempMail(email){
    서버가 없는 앱이라 여기서 하는 것은 '손쉬운 대량 가입'을 막는 장치입니다.
    ① 일회용 메일 도메인 차단(위 목록·하위도메인 포함)  ② 별칭 주소(+태그) 차단 — 한 메일함으로 계정을 무한히 만드는 흔한 수법
    ③ 봇 함정 칸(aWebsite)  ④ 가입 탭을 연 뒤 3초 안의 제출 거부(봇은 즉시 제출)  ⑤ 한 기기에서 하루 N개 계정까지
-   진짜 방어선은 Firebase 쪽입니다: 이메일 인증을 해야 여행을 만들거나 참여할 수 있고(보안 규칙),
+   진짜 방어선은 Firebase 쪽입니다: 이메일 인증을 해야 사람을 초대하거나 모두에게 보이는 글을 올릴 수 있고(보안 규칙),
    Firebase 가 IP 당 가입 횟수를 제한합니다(콘솔 Authentication → 설정 → 가입 할당량에서 낮출 수 있음). */
 let signupTabAt=0;
 function emailShape(email){
@@ -504,10 +504,10 @@ async function doAuth(){
   authBusy=true;
   $('authBtn').disabled=true;$('authBtn').textContent='처리 중…';
   try{
-    if(mode==='signup'){await window.FB.signup(email,pw,name);noteSignup();}
+    if(mode==='signup'){window.__signupName=name;await window.FB.signup(email,pw,name);noteSignup();}   /* 가입 직후에도 이메일 앞부분이 아니라 적은 이름으로 보이게 */
     else {await window.FB.login(email,pw);clearFails(email);}
   }catch(e){authError(window.FB.msg(e));}
-  finally{authBusy=false;}
+  finally{authBusy=false;window.__signupName='';}
   $('authBtn').disabled=false;$('authBtn').textContent=(authTab==='signup'?'가입하고 시작하기':'로그인');
 }
 /* ---- 아바타(사진 또는 이니셜) ---- */
@@ -897,8 +897,8 @@ function openAccount(){
   <div class="ac-me">
     <div class="ac-av" style="${avatarStyle({photo:ME.photo,c:AVCOL[0]})}">${ME.photo?'':esc(initial(ME.name))}</div>
     <div class="ac-who"><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span><span class="${v?'ok':'no'}">${v?svg('i-check')+'이메일 인증 완료':svg('i-info')+'이메일 미인증'}</span></div>
-    <button class="ac-pill s" onclick="openProfile()">프로필 수정</button>${v?'':`<button class="ac-pill s wide" onclick="sendVerify()">인증 메일 보내기</button>`}
-  </div>
+    <button class="ac-pill s" onclick="openProfile()">프로필 수정</button>${v?'':`<button class="ac-pill s wide" onclick="needVerify()">메일 인증하기</button>`}
+  </div>${v?'':'<p class="muted small" style="margin:8px 2px 0">인증해 두면 주소에 오타가 없는지 확인돼서, 비밀번호를 잊어도 메일로 찾을 수 있어요.</p>'}
   <section class="ac-panel"><h4>여행</h4>
     ${acStop('i-key','초대코드로 여행 참여','받은 코드를 입력해요','joinPrompt()')}
     ${acStop('i-compass','내 추천 관리','여행 추천 탭에 올린 다녀온 곳','openMyRecs()')}
@@ -987,20 +987,17 @@ async function saveProfile(){
   }catch(e){if(ME.uid===profileUid)toast('프로필 정보를 모두 저장하지 못했어요. 연결을 확인한 뒤 다시 저장해 주세요.');}
   finally{if(button.isConnected)button.disabled=false;}
 }
-async function sendVerify(){try{await window.FB.sendVerify();toast('인증 메일을 보냈어요. 메일함을 확인해 주세요.');closeOv();}
-  catch(e){toast('발송 실패: 잠시 후 다시 시도해 주세요.');}}
 async function changePw(){try{await window.FB.resetPw(ME.email);toast('비밀번호 변경 메일을 보냈어요.');closeOv();}
   catch(e){toast('발송 실패: 잠시 후 다시 시도해 주세요.');}}
 async function doReset(){const email=$('aEmail').value.trim();
   if(!email){authError('먼저 이메일을 입력한 뒤 눌러주세요.');return;}
-  try{await window.FB.resetPw(email);clearFails(email);$('authBtn').disabled=false;okPanel('재설정 메일을 보냈습니다. 메일함(스팸함 포함)에서 링크를 눌러 새 비밀번호를 설정한 뒤 다시 로그인해 주세요.');}
+  try{await window.FB.resetPw(email);clearFails(email);$('authBtn').disabled=false;okPanel('가입된 주소라면 재설정 메일이 갑니다. 메일함과 스팸함에서 링크를 눌러 새 비밀번호를 정해 주세요.<br>메일이 안 오면 가입할 때 쓴 주소가 맞는지 확인해 주세요.');}
   catch(e){authError(window.FB.msg(e));}}
 function joinPrompt(){openSheet(`<div class="grab"></div><h3>초대코드로 참여</h3>
   <p class="muted small" style="margin:0 0 12px">함께 가는 사람이 알려준 <b>초대코드</b>를 입력하면 그 여행에 참여합니다.</p>
   <input class="input" id="jCode" placeholder="예: a1b2c3d">
   <button class="btn brand" onclick="doJoin()">${svg('i-check','ic')} 참여하기</button>`);}
 async function doJoin(){
-  if(!ME.verified){closeOv();needVerify();return;}
   const code=($('jCode').value||'').trim();if(!code){toast('코드를 입력해 주세요.');return;}
   try{await window.FB.joinTrip(code);closeOv();toast('여행에 참여했어요!');
     /* 참여만 하고 제자리에 있으면 뭐가 됐는지 알 수 없으므로 [내 여행] 목록으로 데려다 줍니다.
@@ -1952,6 +1949,7 @@ async function voteRec(id){
   const r=(RECS||[]).find(x=>x.id===id); if(!r)return;
   if(r.mine){toast('내 추천에는 누를 수 없어요.');return;}
   if(MY_VOTES&&MY_VOTES.has(id)){toast('이미 도움돼요를 눌렀어요.');return;}
+  if(needVerify('도움돼요를 누르려면'))return;
   const b=document.getElementById('voteBtn'); if(b)b.disabled=true;
   try{ const n=await window.FB.helpfulRec(id); r.helpful=n; (MY_VOTES=MY_VOTES||new Set()).add(id);
     if(b)b.innerHTML=svg('i-heart','ic')+' 도움돼요 '+n+' · 눌렀어요'; toast('고마워요. 추천이 더 위로 올라가요.'); }
@@ -2446,7 +2444,7 @@ async function recPreparePhotos(){
 }
 /* 추천 올리기 — 다녀온 여행(학생 동행 제외)의 일정 중 장소·입장권·숙소 하나를 고릅니다 */
 function openRecCompose(tripId,itemId){
-  if(needVerify())return;
+  if(needVerify('추천을 올리려면'))return;
   /* 2026-09-30: 학생 동행 여행도 허용 — 추천에는 장소 이름·이유만 올라가고 학생 정보는 들어가지 않습니다 */
   const trips=doneTrips();
   if(!trips.length){toast('다녀온 여행이 있어야 추천할 수 있어요.');return;}
@@ -2518,6 +2516,7 @@ async function deleteMyRec(id){
   catch(e){ toast('지우지 못했어요. 다시 시도해 주세요.'); }
 }
 function openRecReport(id){
+  if(needVerify('신고하려면'))return;
   openModal(`<h3>추천 신고</h3><p class="muted small">문제가 있는 추천을 운영자에게 알립니다. 확인 뒤 숨김 처리돼요.</p>
     <label class="fld" for="repReason">이유</label>
     <select class="input" id="repReason"><option>개인정보·연락처가 들어 있음</option><option>광고·홍보 글</option><option>장소와 관계없는 내용</option><option>사실과 다름</option><option>기타</option></select>
@@ -2580,13 +2579,6 @@ function tripFromFestival(id){
 }
 
 /* ---- 내 여행 ---- */
-function verifyBar(){
-  if(ME.verified||!ME.uid)return '';
-  return `<div class="hint warn" style="margin:0 0 12px"><div class="ht">${svg('i-info')}</div>
-    <div class="hb"><b class="t">메일 인증이 아직이에요</b>
-      새 여행을 만들거나 초대코드로 참여하려면 인증이 필요해요.
-      <button class="lnk" style="padding:0 2px" onclick="needVerify()">인증하기</button></div></div>`;
-}
 function renderTrips(){
   if(!TRIPS_READY&&!TRIPS.length){$('trips').innerHTML=loadingCard('','trips');return;}
   const av=t=>avatarRow(t,4);
@@ -2597,7 +2589,7 @@ function renderTrips(){
         <div class="cc"><h3>${esc(t.title)}</h3><div class="loc">${svg('i-pin')} ${esc(t.place)} · ${mdLabel(t.start)}–${mdLabel(t.end)}</div></div></div>
       <div class="foot"><span class="pill" style="background:${CAT_BG.plan};color:var(--brand-ink)">${svg('i-users')} ${esc(t.groupType)}</span>${av(t)}</div>
     </div>`).join(''):`<div class="card center" style="padding:26px"><p class="muted small" style="margin:0">진행 중·예정된 여행이 없어요.</p></div>`;
-  $('trips').innerHTML=`${verifyBar()}<button class="btn brand" onclick="openCreateTrip()">${svg('i-plus','ic')} 새 여행 만들기</button>
+  $('trips').innerHTML=`<button class="btn brand" onclick="openCreateTrip()">${svg('i-plus','ic')} 새 여행 만들기</button>
     <div class="eyebrow">진행 중 · 예정된 여행</div>${list}
     <button class="btn ghost" onclick="switchTab('history')">${svg('i-camera','ic')} 지난 여행(추억) 보기</button>`;
   if(typeof axStaggerIn==='function')axStaggerIn('.card.trip',$('trips'),{step:58,dy:14,start:40});
@@ -3881,36 +3873,66 @@ function askDeleteTrip(){openModal(`<b style="font-size:16px">여행을 삭제�
 async function doDeleteTrip(){const id=curTrip;closeOv();await window.FB.deleteTrip(id);curTrip=null;toast('여행을 삭제했습니다');switchTab('trips');}
 
 /* ---- 새 여행 ---- */
-/* ── 이메일 인증을 해야 새 여행을 만들거나 참여할 수 있습니다 ──────────
-   왜: 가입만 하고 버리는 계정이 저장공간을 채우는 것을 막습니다.
-       메일함을 실제로 가진 사람만 데이터를 만들 수 있게 하는 것이 가장 효과적입니다.
-   이미 만들어 둔 여행은 인증 전에도 그대로 보고 쓸 수 있습니다. */
-function needVerify(){
+/* ── 메일 인증은 '사람을 초대할 때'와 '모두에게 보이는 글(추천·도움돼요·신고)'에만 필요합니다 (v12.9.4) ──────────
+   참여·사진·새 여행까지 막았더니, 인증 메일이 안 오면 초대받은 가족이 아예 쓰지 못했습니다. 보안 규칙 9판과 짝입니다. */
+/* v12.9.4: 창은 '실제로 보냈을 때만' 보냈다고 말합니다. (예전에는 메일을 보내지 않으면서 "보낸 메일에서"라고 안내했습니다) */
+const VF={why:'',err:'',code:'',note:'',busy:false,last:0,timer:0};
+const vfBox=()=>{const b=document.getElementById('vfBox');return sheetIsCurrent(b)?b:null;};   /* 닫힌 창의 내용은 뒤에 남아 있어 '열려 있을 때만' 찾습니다 */
+const vfKey=uid=>'gbj_vmail_'+uid;
+function verifySentAt(){try{const n=+localStorage.getItem(vfKey(ME.uid))||0;return Date.now()-n<86400000?n:0;}catch(e){return 0;}}
+window.noteVerifyMail=function(uid,err){
+  VF.last=Date.now(); const c=String((err&&err.code)||'');
+  VF.code=c.replace(/^auth\//,'').slice(0,60)||'unknown';
+  VF.err=!err?'':/too-many|quota/.test(c)?'many':c.includes('network')?'net':'etc';
+  if(!err)try{localStorage.setItem(vfKey(uid),String(VF.last));}catch(e){}
+  if(vfBox())drawVerify();
+};
+function needVerify(why){
   if(ME.verified)return false;
-  openModal(`<div class="row" style="justify-content:flex-end;margin-bottom:-4px">
-      <button class="ibtn" onclick="closeOv()" aria-label="닫기">${svg('i-x','ic')}</button></div>
-    <div class="center"><div class="tile" style="width:52px;height:52px;margin:0 auto 12px;
-        background:var(--brand-bg);color:var(--brand-ink)">${svg('i-info')}</div>
-      <b style="font-size:16px">메일 인증을 먼저 해 주세요</b>
-      <p class="muted small" style="margin:10px 0 0;line-height:1.75">
-        <b>${esc(ME.email)}</b> 으로 보낸 메일에서<br>링크를 한 번 눌러 주시면 됩니다.<br>
-        <span style="font-size:12px">메일함에 없으면 <b>스팸함</b>도 확인해 주세요.</span></p></div>
-    <button class="btn brand" style="margin-top:16px" onclick="resendVerify()">${svg('i-share','ic')} 인증 메일 다시 보내기</button>
-    <button class="btn ghost sm" style="margin-top:8px" onclick="recheckVerify()">${svg('i-check','ic')} 인증했어요 · 다시 확인</button>
-    <p class="muted small center" style="margin:12px 0 0">이미 만들어 둔 여행은 그대로 보실 수 있어요.</p>`);
+  VF.why=why||''; VF.note=''; VF.busy=false;
+  openModal('<div id="vfBox" class="vf"></div>'); drawVerify(); checkVerify(true);
   return true;
 }
-async function resendVerify(){
-  try{ await window.FB.sendVerify(); toast('인증 메일을 다시 보냈어요. 메일함을 확인해 주세요.'); }
-  catch(e){ toast('발송 실패: 잠시 후 다시 시도해 주세요.'); }
+function drawVerify(ask){
+  const box=vfBox(); if(!box)return; clearTimeout(VF.timer);
+  const at=verifySentAt(), left=Math.max(0,Math.ceil((VF.last+60000-Date.now())/1000)), d=new Date(at);
+  const when=at?(d.toDateString()===new Date().toDateString()?'':(d.getMonth()+1)+'월 '+d.getDate()+'일 ')+d.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})+'에 보냄':'';
+  const btn=(cls,label,fn,off)=>`<button class="btn ${cls}" onclick="${fn}"${off?' disabled':''}>${label}</button>`;
+  const send=(cls,label,wait)=>btn(cls,VF.busy?'보내는 중…':wait&&left?label+' · '+left+'초 뒤':label,'mailVerify()',VF.busy||(wait&&left>0));
+  const done=cls=>btn(cls,cls==='brand'?'인증했어요':'이미 인증했어요','recheckVerify()',VF.busy);
+  let t,p,b;
+  if(ask){t='다른 주소로 다시 가입할까요?';p='로그아웃한 뒤 맞는 주소로 새로 가입해요.';b=btn('brand','로그아웃하고 다시 가입','reSignup()')+btn('ghost','돌아가기','drawVerify()');}
+  else if(VF.err){t='메일을 보내지 못했어요';
+    p={many:'요청이 많아 잠시 막혔어요. 이미 받은 메일이 있으면 그 링크를 누르고, 없으면 한두 시간 뒤에 다시 보내 주세요.',net:'인터넷 연결을 확인한 뒤 다시 눌러 주세요.',etc:'로그아웃했다가 다시 로그인한 뒤 눌러 주세요. 계속 안 되면 아래 글자를 알려 주세요.<br><span>'+esc(VF.code)+'</span>'}[VF.err];
+    b=VF.err==='many'?done('brand')+send('ghost','다시 보내기',true):send('brand','다시 보내기')+(VF.err==='etc'?btn('ghost','문의하기','openSupport()'):done('ghost'));}
+  else if(at){t='인증 메일을 보냈어요';p='메일의 링크를 누른 뒤 이 화면으로 돌아오세요. 안 보이면 <b>스팸함</b>도 봐 주세요.';b=done('brand')+send('ghost','다시 보내기',true);}
+  else{t=VF.why?VF.why+' 메일 인증이 필요해요':'메일 인증을 해 두세요';p='버튼을 누르면 이 주소로 인증 메일을 보내 드려요.';b=send('brand','인증 메일 보내기')+done('ghost');}
+  box.innerHTML=`<div class="vf-x"><button class="ibtn" onclick="closeOv()" aria-label="닫기">${svg('i-x','ic')}</button></div>
+    <h3>${t}</h3><p class="vf-to"><b>${esc(ME.email).replace('@','<wbr>@')}</b>${when&&!ask?'<span>'+when+'</span>':''}</p><p class="vf-p">${p}</p>
+    <p class="vf-note" role="status">${ask?'':esc(VF.note)}</p>${b}
+    ${ask?'':`<button class="lnk" onclick="${TRIPS.length?'openSupport()':'drawVerify(true)'}">주소가 틀렸어요</button>`}`;
+  if(left&&!ask&&!VF.busy)VF.timer=setTimeout(()=>drawVerify(),1000);
 }
-async function recheckVerify(){
-  try{
-    const ok=await window.FB.refreshVerified();
-    if(ok){ ME.verified=true; closeOv(); toast('인증이 확인됐어요. 이제 여행을 만들 수 있어요!'); rerender(); }
-    else toast('아직 인증 전이에요. 메일의 링크를 눌러 주세요.');
-  }catch(e){ toast('확인하지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+async function mailVerify(){
+  if(VF.busy)return; const uid=ME.uid; VF.busy=true; VF.note=''; drawVerify(); let err=null;
+  try{await window.FB.sendVerify();}catch(e){err=e;}
+  VF.busy=false; if(ME.uid===uid)window.noteVerifyMail(uid,err);
 }
+async function checkVerify(quiet){
+  const uid=ME.uid; let ok=false,bad=false;
+  try{ok=await window.FB.refreshVerified();}catch(e){bad=true;}
+  if(ME.uid!==uid||ME.verified)return;
+  if(ok){verifyDone();return;}
+  if(!quiet){VF.note=bad?'확인하지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.':'아직 인증되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요.';drawVerify();}
+}
+function recheckVerify(){return checkVerify(false);}
+function verifyDone(){
+  ME.verified=true; clearTimeout(VF.timer); VF.err=''; try{localStorage.removeItem(vfKey(ME.uid));}catch(e){}
+  if(vfBox())closeOv(); rerender(); toast('인증됐어요. 하던 일을 이어서 해 주세요.');
+}
+async function reSignup(){await window.FB.logout();setTimeout(()=>{if(!ME.uid||$('login').classList.contains('active'))authMode('signup');},300);}
+/* 메일 앱에 다녀오면 스스로 확인합니다 */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vfBox()&&!VF.busy)checkVerify(true);});
 /* ══ 기간 달력 ══════════════════════════════════════════════
    출발일·도착일을 칸 두 개에 따로 넣던 것을, 달력 하나에서 **두 번 탭**으로 끝냅니다.
    · 첫 탭 = 출발일, 둘째 탭 = 도착일 (출발일보다 앞을 누르면 출발일을 다시 잡음)
@@ -3979,7 +4001,6 @@ function mountRangePicker(boxId,startId,endId){
   draw();
 }
 function openCreateTrip(){
-  if(needVerify())return;
   const y=new Date().getFullYear();
   /* [떠나기]의 축제에서 넘어왔으면 제목·여행지·날짜가 미리 채워집니다 */
   const seed=window.__tripSeed||null; window.__tripSeed=null;
@@ -6668,7 +6689,7 @@ function axDrawRoute(map,path,pins){
 /* ---- Firebase가 호출하는 콜백들 ---- */
 window.onAuthed=function(user,profile){
   profile=profile||{};
-  ME={uid:user.uid,name:profile.name||user.displayName||(user.email||'').split('@')[0],
+  ME={uid:user.uid,name:profile.name||user.displayName||window.__signupName||(user.email||'').split('@')[0],
       email:user.email||'',photo:profile.photo||'',verified:!!user.emailVerified};
   healMyMember();                                   // 로그인 순서에 상관없이 내 멤버 정보를 채웁니다
   if(window.FB.touch)window.FB.touch();             // 마지막 접속일만 기록(운영·휴면 판단용)
@@ -6691,7 +6712,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.9.3 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.9.4 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

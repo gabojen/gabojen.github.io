@@ -417,7 +417,7 @@ test('관리 메뉴: 내 계정·여행 관리의 항목이 하나도 빠지지 
   for (const w of [390, 320]) {
     await page.setViewportSize({ width: w, height: 844 });
     await page.evaluate(() => { IS_ADMIN = true; ME.verified = false; openAccount(); }); await wait(page, 400);
-    for (const n of ['프로필 수정', '인증 메일 보내기', '초대코드로 여행 참여', '내 추천 관리', '내 여행 데이터 내려받기', '밝게', '어둡게', '자동', '비밀번호 변경', '사용법 다시 보기', '문의 · 신고', '저장 진단', '운영 현황', '사진 보관소 점검', '로그아웃', '이용약관', '개인정보 처리방침', '회원 탈퇴'])
+    for (const n of ['프로필 수정', '메일 인증하기', '초대코드로 여행 참여', '내 추천 관리', '내 여행 데이터 내려받기', '밝게', '어둡게', '자동', '비밀번호 변경', '사용법 다시 보기', '문의 · 신고', '저장 진단', '운영 현황', '사진 보관소 점검', '로그아웃', '이용약관', '개인정보 처리방침', '회원 탈퇴'])
       expect(await page.locator('#ovc .acct button', { hasText: n }).count(), n).toBe(1);
     expect(await page.locator('#ovc .acct').innerText()).toContain('v12.');
     const bad = () => page.evaluate(() => [...document.querySelectorAll('#ovc .acct button')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 43.5 || r.right > innerWidth; }).map(b => b.innerText));
@@ -542,6 +542,27 @@ test('장소: 해운대는 구청이 아니라 해수욕장, 첫 검색에 없�
   expect(r['부산 해운대']).toBe('해운대해수욕장/부산 해운대구 우동'); expect(r['부산 송정']).toBe('송정해수욕장/부산 해운대구 송정동'); expect(r['남포동']).toBe('남포동/부산 중구 남포동');
   expect(r.list, '덧붙인 검색은 고를 때만 쓰고 후보 목록은 그대로').toBe('망산도'); expect(r.asked).toBe('부산 해운대,부산 송정,부산 송정 해수욕장,남포동'); expect(r.go).toBe('해운대해수욕장');
   expect(errors).toEqual([]);
+});
+test('메일 인증: 보내기 전에는 보냈다고 하지 않고, 실패를 알리고, 참여와 새 여행은 인증 없이 된다 (v12.9.4)', async ({ page }) => {
+  const errors = await boot(page); const code = 'a'.repeat(40);
+  await page.evaluate(() => { ME.verified = false; ME.email = 'family.long.address@example.com'; window.__sent = 0; window.__ok = false; window.__err = null; window.__joined = [];
+    Object.assign(window.FB, { sendVerify: async () => { if (window.__err) throw Object.assign(new Error('x'), { code: window.__err }); window.__sent++; }, refreshVerified: async () => window.__ok, joinTrip: async c => { window.__joined.push(c); } }); });
+  await page.evaluate(c => { joinPrompt(); $('jCode').value = c; }, code);
+  await page.click('#joinBtn'); const box = page.locator('#vfBox');
+  await expect.poll(() => page.evaluate(() => __joined)).toEqual([code]);
+  await page.evaluate(() => openCreateTrip()); await expect(page.locator('#ovc')).not.toContainText('인증');
+  await page.evaluate(() => { TRIPS = [{ id: 't9', title: '우리', place: '부산', owner: 'u1', start: '2099-01-01', end: '2099-01-01', days: [], members: [{ uid: 'u1', n: '연' }], memberUids: ['u1'] }]; curTrip = 't9'; openShare(); TRIPS = []; });
+  await expect(box).toContainText('초대하려면 메일 인증이 필요해요'); await expect(box).not.toContainText('보냈어요'); expect(await page.evaluate(() => __sent)).toBe(0);
+  await page.evaluate(() => { window.__err = 'auth/network-request-failed'; }); await box.getByRole('button', { name: '인증 메일 보내기' }).click();
+  await expect(box).toContainText('메일을 보내지 못했어요'); await expect(box).toContainText('인터넷 연결');
+  await page.evaluate(() => { window.__err = 'auth/user-token-expired'; }); await box.getByRole('button', { name: '다시 보내기' }).click(); await expect(box).toContainText('user-token-expired');
+  await page.evaluate(() => { window.__err = null; }); await box.getByRole('button', { name: '다시 보내기' }).click();
+  await expect(box).toContainText('인증 메일을 보냈어요'); await expect(box).toContainText('에 보냄'); await expect(box.getByRole('button', { name: /다시 보내기/ })).toBeDisabled(); expect(await page.evaluate(() => __sent)).toBe(1);
+  await box.getByRole('button', { name: '인증했어요' }).click(); await expect(box).toContainText('아직 인증되지 않았어요');
+  await box.getByRole('button', { name: '주소가 틀렸어요' }).click(); await expect(box).toContainText('다른 주소로 다시 가입할까요?'); await box.getByRole('button', { name: '돌아가기' }).click();
+  await page.evaluate(() => { closeOv(); needVerify(); }); await expect(box).toContainText('인증 메일을 보냈어요');
+  await page.evaluate(() => { window.__ok = true; document.dispatchEvent(new Event('visibilitychange')); });
+  await expect(box).toBeHidden(); expect(await page.evaluate(() => ME.verified)).toBe(true); expect(errors).toEqual([]);
 });
 test('장소: 서면은 충남이 아니라 여행 지역 부산에서 찾고, 못 찾으면 원래 결과를 쓴다 (v12.9.3)', async ({ page }) => {
   const errors = await boot(page, { trips: [TRIP('t1', '부산 여행', '2099-01-09', '2099-01-10', [ITEM('a', 'plan', '18:00', '서면 구경')], { place: '부산 해운대' })] });

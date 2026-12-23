@@ -44,6 +44,7 @@ try{
   });
 }catch(e){ appCheckErr=e; console.warn('[여행가보젠] App Check 초기화 실패:',e); }
 const auth = getAuth(app);
+auth.languageCode = 'ko';   /* 인증·재설정 메일과 그 링크 화면을 한국어로 (v12.9.4) */
 /* Shared travel data stays in memory for this session. */
 const db = initializeFirestore(app, { localCache: memoryLocalCache() });
 // Best effort cleanup of the cache created by older releases. It is never read by this release.
@@ -264,11 +265,12 @@ window.FB={
   },
   async signup(email,pw,name){
     const cred=await createUserWithEmailAndPassword(auth,email,pw);
+    /* 인증 메일은 따로 보냅니다 — 예전에는 회원 정보 저장이 실패하면 메일까지 가지 못했습니다. 메일이 실패해도 가입은 끝나고, 이유는 인증 안내 창이 알려 줍니다 (v12.9.4) */
+    sendEmailVerification(cred.user).then(()=>null,e=>e).then(e=>window.noteVerifyMail?.(cred.user.uid,e));
     await updateProfile(cred.user,{displayName:name});
     /* 가입일은 '날짜'까지만 남깁니다 (시·분·초까지 남길 이유가 없습니다) */
     const today=new Date().toISOString().slice(0,10);
     await setDoc(doc(db,'users',cred.user.uid),{name,email,createdAt:today,lastSeen:today,tripCount:0,policyVersion:window.GABOJEN_RELEASE.policyVersion,acceptedAt:Date.now(),age14Confirmed:true});
-    await sendEmailVerification(cred.user);
     this.bump('signups');
   },
   async login(email,pw){ await signInWithEmailAndPassword(auth,email,pw); },
@@ -520,14 +522,14 @@ window.FB={
     const snap=await getDocs(query(collection(db,'invites'),where('createdBy','==',auth.currentUser.uid),where('tripId','==',tripId)));
     for(let i=0;i<snap.docs.length;i+=400){const batch=writeBatch(db);snap.docs.slice(i,i+400).forEach(d=>batch.update(d.ref,{revoked:true}));await batch.commit();}
   },
-  async joinTrip(code){
-    const u=auth.currentUser;if(!u?.emailVerified)throw new Error('이메일 인증이 필요합니다.');
+  async joinTrip(code){   /* 초대 링크를 받은 사람은 메일 인증 없이 참여합니다 (v12.9.4) */
+    const u=auth.currentUser;if(!u)throw new Error('로그인이 필요합니다.');
     await u.getIdToken(true);
     const snap=await getDoc(doc(db,'invites',code));
     if(!snap.exists())throw new Error('초대 링크가 유효하지 않습니다.');
     const invite=snap.data();if(TRIPS.some(t=>t.id===invite.tripId&&t.memberUids.includes(u.uid)))return invite.tripId;if(invite.revoked||invite.expiresAt.toMillis()<=Date.now())throw new Error('만료된 초대입니다.');
     const mine=await getDoc(doc(db,'users',u.uid));const profile=mine.exists()?mine.data():{};
-    const member={n:(profile.name||u.displayName||'?').slice(0,1),nm:profile.name||u.displayName||'여행자',uid:u.uid,photo:profile.photo||'',c:'#285c4d',joinedAt:new Date().toISOString().slice(0,10)};
+    const member={n:(profile.name||u.displayName||ME.name||'?').slice(0,1),nm:profile.name||u.displayName||ME.name||'여행자',uid:u.uid,photo:profile.photo||'',c:'#285c4d',joinedAt:new Date().toISOString().slice(0,10)};
     // No pre-join read of private trip data. The server validates token and exact membership delta.
     await updateDoc(doc(db,'trips',invite.tripId),{memberUids:arrayUnion(u.uid),members:arrayUnion(member),_joinToken:code});
     return invite.tripId;
