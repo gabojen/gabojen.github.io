@@ -424,3 +424,5 @@ body.kb-up :is(.sheet,#ocrOut)>:is(.btn.brand,.donebtn):last-child{position:rela
 #ovc .vf .vf-x{display:flex;justify-content:flex-end;margin-bottom:6px}#ovc .vf h3{margin:0 0 12px;font-size:21px;line-height:1.35;word-break:keep-all}
 #ovc .vf p{margin:0 0 10px;font-size:16px;line-height:1.6;word-break:keep-all}#ovc .vf .vf-to b{display:block;overflow-wrap:anywhere;word-break:normal}#ovc .vf :is(.vf-to,.vf-p) span{color:var(--muted)}
 #ovc .vf .vf-p{min-height:3.2em}#ovc .vf .vf-note:empty{display:none}#ovc .vf .vf-note{font-weight:700}#ovc .vf .btn{width:100%;margin-top:8px}#ovc .vf .lnk{display:block;margin:10px auto 0;min-height:44px}
+/* 아이폰 Face ID 안내 (v12.10.0) */
+.face-hint{display:block;margin:2px 0 16px;text-align:left;font-size:14px;line-height:1.6;color:var(--ink);word-break:keep-all}.face-hint[hidden]{display:none}.loginbody #authNote{font-size:14px;word-break:keep-all}

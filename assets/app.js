@@ -429,6 +429,7 @@ function initial(name){return (name||"?").trim().charAt(0)||"?";}
 
 /* ---- 인증 화면 ---- */
 let authBusy=false;
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function authMode(m){if(authBusy)return;authTab=m; $("signupConsent").hidden=m!=="signup"; if(m==='signup')signupTabAt=Date.now();
   $('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
   $('nameWrap').style.display=m==='signup'?'block':'none';
@@ -437,10 +438,11 @@ function authMode(m){if(authBusy)return;authTab=m; $("signupConsent").hidden=m!=
   /* 회원가입 탭에서는 '비밀번호를 잊으셨나요?'와 '회원가입 탭을 누르세요' 안내가 맞지 않습니다 */
   const rl=$('resetLink'); if(rl){rl.style.display=m==='signup'?'none':'';
     rl.textContent='비밀번호를 잊으셨나요?';rl.style.fontSize='';}
-  const nt=$('authNote');
+  $('faceHint').hidden=!IS_IOS||m==='signup';
+  const nt=$('authNote'), keep=w=>IS_IOS?w+' 뒤 아이폰이 물으면 <b>암호 저장</b>을 눌러 주세요.':'계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.';
   if(nt)nt.innerHTML = (m==='signup')
-    ? '가입하면 바로 여행을 만들거나 참여할 수 있어요.<br>계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.'
-    : '처음이시면 위 <b>회원가입</b> 탭을 눌러 계정을 만들어 주세요.<br>계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.';
+    ? '가입하면 바로 여행을 만들거나 참여할 수 있어요.<br>'+keep('가입한')
+    : '처음이시면 위 <b>회원가입</b> 탭을 눌러 계정을 만들어 주세요.<br>'+keep('로그인한');
 }
 function authError(msg){$('authErr').innerHTML=`<div class="err">${esc(msg)}</div>`;}
 function fkey(e){return 'lf_'+(e||'').toLowerCase();}
@@ -490,7 +492,22 @@ function signupGuard(email){
   if(signupLog().length>=max)return '이 기기에서는 오늘 더 이상 계정을 만들 수 없어요. 이미 만든 계정으로 로그인해 주세요.';
   return '';
 }
-async function doAuth(){
+/* 아이폰: 저장된 암호를 Face ID 로 불러오면 두 칸이 한꺼번에 채워집니다 → [로그인]을 또 누르지 않아도 바로 로그인합니다 (v12.10.0)
+   컴퓨터 브라우저는 화면을 열자마자 스스로 채우기도 해서, 로그아웃하자마자 다시 로그인되지 않도록 아이폰·아이패드에서만 합니다 */
+let autoAuthTimer=0;
+function autoFilled(el){for(const s of [':autofill',':-webkit-autofill'])try{if(el.matches(s))return true;}catch(e){}return false;}
+function onAuthFill(){
+  if(!IS_IOS||authTab!=='login'||authBusy)return; clearTimeout(autoAuthTimer);
+  autoAuthTimer=setTimeout(()=>{const e=$('aEmail'),p=$('aPw');if(authTab==='login'&&!authBusy&&!$('authBtn').disabled&&e.value&&p.value&&autoFilled(e)&&autoFilled(p))doAuth(true);},250);
+}
+/* 아이폰은 양식이 '실제로 제출'돼야 "암호를 저장하겠습니까?"를 묻습니다. 화면만 바뀌는 앱이라 묻지 않던 것 →
+   로그인에 성공한 뒤 보이지 않는 빈 칸(about:blank)으로 한 번 제출합니다. 비밀번호는 인터넷으로 나가지 않습니다 */
+function offerSavePassword(){
+  if(IS_IOS)try{$('authForm').submit();}catch(e){}
+  setTimeout(()=>{if(ME.uid)$('aPw').value='';},1500);
+}
+for(const id of ['aEmail','aPw'])$(id).addEventListener('input',onAuthFill);
+async function doAuth(auto){
   if(authBusy)return;
   const mode=authTab;
   const email=$('aEmail').value.trim(),pw=$('aPw').value,name=($('aName').value||'').trim();
@@ -502,11 +519,12 @@ async function doAuth(){
   if(!window.FB){authError('연결을 준비하고 있어요. 잠시 후 다시 시도해 주세요.');return;}
   if(authTab==='signup'&&(!$('agreeTerms').checked||!$('agreePrivacy').checked||!$('agreeAge').checked)){authError('가입에 필요한 필수 항목을 확인해 주세요.');return;}
   authBusy=true;
-  $('authBtn').disabled=true;$('authBtn').textContent='처리 중…';
+  $('authBtn').disabled=true;$('authBtn').textContent=mode==='signup'?'가입하는 중…':'로그인 중…';
   try{
     if(mode==='signup'){window.__signupName=name;await window.FB.signup(email,pw,name);noteSignup();}   /* 가입 직후에도 이메일 앞부분이 아니라 적은 이름으로 보이게 */
     else {await window.FB.login(email,pw);clearFails(email);}
-  }catch(e){authError(window.FB.msg(e));}
+    offerSavePassword();
+  }catch(e){authError(auto&&/credential|wrong-password|user-not-found/.test(String(e&&e.code))?'저장된 암호가 맞지 않아요. 비밀번호를 직접 입력해 주세요.':window.FB.msg(e));}
   finally{authBusy=false;window.__signupName='';}
   $('authBtn').disabled=false;$('authBtn').textContent=(authTab==='signup'?'가입하고 시작하기':'로그인');
 }
@@ -991,7 +1009,7 @@ async function changePw(){try{await window.FB.resetPw(ME.email);toast('비밀번
   catch(e){toast('발송 실패: 잠시 후 다시 시도해 주세요.');}}
 async function doReset(){const email=$('aEmail').value.trim();
   if(!email){authError('먼저 이메일을 입력한 뒤 눌러주세요.');return;}
-  try{await window.FB.resetPw(email);clearFails(email);$('authBtn').disabled=false;okPanel('가입된 주소라면 재설정 메일이 갑니다. 메일함과 스팸함에서 링크를 눌러 새 비밀번호를 정해 주세요.<br>메일이 안 오면 가입할 때 쓴 주소가 맞는지 확인해 주세요.');}
+  try{await window.FB.resetPw(email);clearFails(email);$('authBtn').disabled=false;okPanel('가입된 주소라면 재설정 메일이 갑니다. 메일함과 스팸함에서 링크를 눌러 새 비밀번호를 정해 주세요.<br><br><b>10분이 지나도 안 오면</b> 가입할 때 쓴 주소가 맞는지 확인해 주세요. 그래도 안 오면 다른 이메일로 새로 가입한 뒤 초대 링크를 다시 받아 주세요. 함께하던 여행을 이어서 볼 수 있어요.');}
   catch(e){authError(window.FB.msg(e));}}
 function joinPrompt(){openSheet(`<div class="grab"></div><h3>초대코드로 참여</h3>
   <p class="muted small" style="margin:0 0 12px">함께 가는 사람이 알려준 <b>초대코드</b>를 입력하면 그 여행에 참여합니다.</p>
@@ -6712,7 +6730,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.9.4 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.10.0 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

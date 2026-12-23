@@ -543,6 +543,27 @@ test('장소: 해운대는 구청이 아니라 해수욕장, 첫 검색에 없�
   expect(r.list, '덧붙인 검색은 고를 때만 쓰고 후보 목록은 그대로').toBe('망산도'); expect(r.asked).toBe('부산 해운대,부산 송정,부산 송정 해수욕장,남포동'); expect(r.go).toBe('해운대해수욕장');
   expect(errors).toEqual([]);
 });
+test('로그인: 엔터로도 되고, PC 에는 Face ID 안내가 없다 (v12.10.0)', async ({ page }) => {
+  await page.goto('/index.html?test=0'); await expect(page.locator('#login.active')).toBeVisible(); await page.waitForFunction(() => window.FB && FB.saveTrip && !document.getElementById('aEmail').readOnly);
+  await page.evaluate(() => { window.__in = []; FB.login = async (e, p) => { __in.push([e, p.length]); throw { code: 'auth/invalid-credential' }; }; });
+  await expect(page.locator('#faceHint')).toBeHidden(); await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77'); await page.press('#aPw', 'Enter');
+  await expect(page.locator('#authErr')).toContainText('올바르지 않'); expect(await page.evaluate(() => __in)).toEqual([['a@example.com', 9]]); expect(page.url()).not.toContain('sample');
+});
+test.describe('아이폰', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' });
+  test('Face ID: 로그인에 성공했을 때만 암호 저장을 부르고, 비밀번호는 밖으로 나가지 않는다 (v12.10.0)', async ({ page }) => {
+    const errors = [], out = []; page.on('pageerror', e => errors.push(String(e))); page.on('request', r => { if (/sample-77/.test(r.url() + (r.postData() || '')) && !r.url().startsWith('about:')) out.push(r.url()); });
+    await page.goto('/index.html?test=0'); await page.waitForFunction(() => window.FB && FB.saveTrip && !document.getElementById('aEmail').readOnly);
+    await page.evaluate(() => { window.__sub = 0; const f = $('authForm'), o = f.submit.bind(f); f.submit = () => { __sub++; o(); }; window.__bad = true; FB.touch = () => {}; FB.isAdmin = async () => false;
+      FB.login = async e => { if (__bad) throw { code: 'auth/invalid-credential' }; onAuthed({ uid: 'u1', email: e, displayName: '시험', emailVerified: true }, { name: '시험' }); onTrips([]); }; });
+    await expect(page.locator('#faceHint')).toContainText('Face ID'); await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77');
+    await page.waitForTimeout(500); await expect(page.locator('#login.active')).toBeVisible();   /* 손으로 적는 동안에는 저절로 로그인하지 않습니다 */
+    await page.click('#authBtn'); await expect(page.locator('#authErr')).toContainText('올바르지 않'); expect(await page.evaluate(() => __sub)).toBe(0);
+    await page.evaluate(() => { __bad = false; return doAuth(true); }); await expect(page.locator('#login')).not.toHaveClass(/active/);
+    expect(await page.evaluate(() => __sub)).toBe(1); await page.waitForTimeout(1700); expect(await page.evaluate(() => $('aPw').value)).toBe('');
+    expect(new URL(page.url()).pathname).toBe('/index.html'); expect(out).toEqual([]); expect(errors).toEqual([]);
+  });
+});
 test('메일 인증: 보내기 전에는 보냈다고 하지 않고, 실패를 알리고, 참여와 새 여행은 인증 없이 된다 (v12.9.4)', async ({ page }) => {
   const errors = await boot(page); const code = 'a'.repeat(40);
   await page.evaluate(() => { ME.verified = false; ME.email = 'family.long.address@example.com'; window.__sent = 0; window.__ok = false; window.__err = null; window.__joined = [];
