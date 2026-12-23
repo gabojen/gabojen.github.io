@@ -1,5 +1,6 @@
 ═══════════════════════════════════════════════════════════════
   여행가보젠 · Firestore 보안 규칙  (그대로 복사해서 붙여넣으세요)
+  ※ 2026-12-24 10판 — 여행을 만든 사람이 '예전 계정 자리'를 새 계정에 이어 주기(relinking) 추가.
   ※ 2026-12-23 9판 — 메일 인증 없이도 초대받은 여행 참여·사진 올리기·새 여행 만들기 가능.
      초대 링크 만들기와 모두에게 보이는 글(추천·도움돼요·신고)은 그대로 메일 인증이 필요합니다.
   ※ 2026-10-19 8판 — 도움돼요(recVotes)·일정에 담은 횟수(placeStats)·운영자 이달의 추천(picks) 추가.
@@ -154,6 +155,18 @@ service cloud.firestore {
           && removed.size()==1 && removed[0].uid==request.auth.uid
           && d.members == resource.data.members.removeAll(removed);
       }
+      /* 예전 계정 자리 잇기 (10판): 여행을 만든 사람만, 자기를 뺀 '한 명'의 예전 자리를 비웁니다.
+         새 계정은 이미 초대 링크로 들어와 있어야 하고, 새 사람을 여기서 끼워 넣을 수는 없습니다 */
+      function relinking() {
+        let d=request.resource.data;
+        let removed=resource.data.members.removeAll(d.members);
+        return signedIn() && resource.data.owner == request.auth.uid
+          && d.get('_rev',0) == resource.data.get('_rev',0) + 1
+          && d.get('_joinToken','') == resource.data.get('_joinToken','')
+          && removed.size()==1 && removed[0].uid != request.auth.uid
+          && d.members == resource.data.members.removeAll(removed)
+          && d.memberUids == resource.data.memberUids.removeAll([removed[0].uid]);
+      }
       // A transaction may check a new random ID before creating a document.
       allow get: if isMember() || (signedIn() && !exists(/databases/$(database)/documents/trips/$(tripId)));
       allow list: if isMember();
@@ -164,7 +177,7 @@ service cloud.firestore {
         && ((isMember() && request.resource.data.memberUids == resource.data.memberUids
           && request.resource.data.get('_joinToken','') == resource.data.get('_joinToken','')
           && request.resource.data.get('_rev',0) == resource.data.get('_rev',0) + 1
-          && ownProfileOnly()) || joining() || leaving());
+          && ownProfileOnly()) || joining() || leaving() || relinking());
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
     }
     // 회원 추천 '다녀온 곳' — 이름·연락처는 앱이 먼저 막고 여기서 다시 막습니다 (6판)

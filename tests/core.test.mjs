@@ -257,5 +257,14 @@ test('cleanTour: 근거 줄이 없는 내리는 시각은 버린다 — 잘린 �
   assert.equal(d(['오후 6시 30분 서면역'], '18:00'), ''); assert.equal(d([], '18:30'), ''); assert.equal(d(undefined, '18:30'), '18:30');
 });
 
+test('linkSeat: 예전 자리를 새 계정에 잇는다 — 의견·투표·횟수는 옮기고 글과 사진은 그대로 (v12.11.0)', () => {
+  const t = { owner: 'boss', memberUids: ['boss', 'old', 'new'], members: [{ uid: 'boss' }, { uid: 'old', nm: '할머니' }, { uid: 'new', nm: '할머니' }], aiUse: { old: 2, new: 1 },
+    proposals: [{ votes: ['old', 'new', 'boss'], createdBy: 'old' }], days: [{ items: [{ title: 'old', sub: 'old town', createdBy: 'old', photos: [{ ref: 'p', uid: 'old' }], comments: [{ uid: 'old', text: '좋아요' }] }] }] };
+  t.days[0].items[0].title = 'old 카페'; const before = JSON.stringify(t), r = C.linkSeat(t, 'old', 'new', 'boss');
+  assert.deepEqual(r.memberUids, ['boss', 'new']); assert.deepEqual(r.members.map(m => m.uid), ['boss', 'new']); assert.deepEqual(r.proposals[0], { votes: ['new', 'boss'], createdBy: 'new' }); assert.deepEqual(r.aiUse, { new: 3 });
+  const i = r.days[0].items[0]; assert.equal(i.title, 'old 카페'); assert.equal(i.sub, 'old town'); assert.equal(i.createdBy, 'new'); assert.equal(i.photos[0].uid, 'old'); assert.equal(i.comments[0].uid, 'new'); assert.equal(JSON.stringify(t), before);
+  for (const a of [['old', 'new', 'new'], ['boss', 'new', 'boss'], ['old', 'old', 'boss'], ['old', 'none', 'boss']]) assert.throws(() => C.linkSeat(t, ...a));
+});
+
 console.log(`\n${pass} 통과 · ${fail} 실패`);
 process.exit(fail ? 1 : 0);

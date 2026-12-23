@@ -428,29 +428,22 @@ function tripId(){return randId(20);}       // 여행 = 초대코드 (더 길게
 function initial(name){return (name||"?").trim().charAt(0)||"?";}
 
 /* ---- 인증 화면 ---- */
-let authBusy=false;
+let authBusy=false, loginMiss=0;
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function authMode(m){if(authBusy)return;authTab=m; $("signupConsent").hidden=m!=="signup"; if(m==='signup')signupTabAt=Date.now();
   $('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
   $('nameWrap').style.display=m==='signup'?'block':'none';
   $('authBtn').textContent=m==='signup'?'가입하고 시작하기':'로그인';$('authErr').innerHTML='';
   $('aPw').setAttribute('autocomplete',m==='signup'?'new-password':'current-password');
-  /* 회원가입 탭에서는 '비밀번호를 잊으셨나요?'와 '회원가입 탭을 누르세요' 안내가 맞지 않습니다 */
-  const rl=$('resetLink'); if(rl){rl.style.display=m==='signup'?'none':'';
-    rl.textContent='비밀번호를 잊으셨나요?';rl.style.fontSize='';}
-  $('faceHint').hidden=!IS_IOS||m==='signup';
+  /* 회원가입 탭에서는 로그인 도움과 '회원가입 탭을 누르세요' 안내가 맞지 않습니다 */
+  const rl=$('resetLink'); if(rl)rl.style.display=m==='signup'?'none':'';
+  if(typeof paintLoginHint==='function')paintLoginHint();
   const nt=$('authNote'), keep=w=>IS_IOS?w+' 뒤 아이폰이 물으면 <b>암호 저장</b>을 눌러 주세요.':'계정에 로그인하면 함께 만든 여행을 이어서 볼 수 있어요.';
   if(nt)nt.innerHTML = (m==='signup')
     ? '가입하면 바로 여행을 만들거나 참여할 수 있어요.<br>'+keep('가입한')
     : '처음이시면 위 <b>회원가입</b> 탭을 눌러 계정을 만들어 주세요.<br>'+keep('로그인한');
 }
 function authError(msg){$('authErr').innerHTML=`<div class="err">${esc(msg)}</div>`;}
-function fkey(e){return 'lf_'+(e||'').toLowerCase();}
-function getFails(e){try{return parseInt(localStorage.getItem(fkey(e))||'0');}catch(x){return 0;}}
-function setFails(e,n){try{localStorage.setItem(fkey(e),String(n));}catch(x){}}
-function clearFails(e){try{localStorage.removeItem(fkey(e));}catch(x){}}
-function lockPanel(){$('authErr').innerHTML='<div class="err">비밀번호를 5번 잘못 입력했습니다.<br>보안을 위해 로그인을 잠갔어요. 아래 <b>비밀번호 재설정 메일 보내기</b>를 눌러 이메일 인증으로 새 비밀번호를 설정해 주세요.</div>';$('authBtn').disabled=true;var rl=document.getElementById('resetLink');if(rl){rl.textContent='비밀번호 재설정 메일 보내기';rl.style.fontSize='14px';}}
-function okPanel(m){$('authErr').innerHTML='<div class="err" style="background:rgba(63,138,74,.12);color:#2f6b38">'+m+'</div>';}
 /* 가입만 하고 버리는 '일회용 메일' 주소는 막습니다.
    완벽한 차단은 아니지만(계속 새 도메인이 생깁니다), 손쉬운 대량 가입은 걸러집니다. */
 const TEMP_MAIL=['mailinator.com','guerrillamail.com','guerrillamail.net','guerrillamail.org','guerrillamail.biz','guerrillamail.de','grr.la','sharklasers.com','guerrillamailblock.com',
@@ -522,9 +515,11 @@ async function doAuth(auto){
   $('authBtn').disabled=true;$('authBtn').textContent=mode==='signup'?'가입하는 중…':'로그인 중…';
   try{
     if(mode==='signup'){window.__signupName=name;await window.FB.signup(email,pw,name);noteSignup();}   /* 가입 직후에도 이메일 앞부분이 아니라 적은 이름으로 보이게 */
-    else {await window.FB.login(email,pw);clearFails(email);}
+    else {await window.FB.login(email,pw);loginMiss=0;}
     offerSavePassword();
-  }catch(e){authError(auto&&/credential|wrong-password|user-not-found/.test(String(e&&e.code))?'저장된 암호가 맞지 않아요. 비밀번호를 직접 입력해 주세요.':window.FB.msg(e));}
+  }catch(e){authError(auto&&/credential|wrong-password|user-not-found/.test(String(e&&e.code))?'저장된 암호가 맞지 않아요. 비밀번호를 직접 입력해 주세요.':window.FB.msg(e));
+    /* 두 번 틀리면 도움을 바로 곁에 둡니다. 연결이 끊긴 것은 세지 않습니다 (v12.11.0) */
+    if(mode==='login'&&/credential|wrong-password|user-not-found|too-many/.test(String(e&&e.code))&&++loginMiss>1)$('authErr').insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" onclick="openLoginHelp(\'\')">로그인 도움 보기</button>');}
   finally{authBusy=false;window.__signupName='';}
   $('authBtn').disabled=false;$('authBtn').textContent=(authTab==='signup'?'가입하고 시작하기':'로그인');
 }
@@ -926,6 +921,7 @@ function openAccount(){
     <div class="ac-row"><span>화면 테마</span><div class="ac-seg" id="themeTabs" role="group" aria-label="화면 테마">
       <button onclick="setTheme('light')">밝게</button><button onclick="setTheme('dark')">어둡게</button><button onclick="setTheme('auto')">자동</button></div></div>
     ${acRow('비밀번호 변경','메일로 링크 받기','changePw()')}
+    ${canAddHome()?acRow('홈 화면에 추가하기','로그인이 잘 안 풀려요','openAddHome()'):''}
   </section>
   <section><h4>도움말</h4>
     ${acRow('사용법 다시 보기','','closeOv();openIntro()')}
@@ -1007,10 +1003,6 @@ async function saveProfile(){
 }
 async function changePw(){try{await window.FB.resetPw(ME.email);toast('비밀번호 변경 메일을 보냈어요.');closeOv();}
   catch(e){toast('발송 실패: 잠시 후 다시 시도해 주세요.');}}
-async function doReset(){const email=$('aEmail').value.trim();
-  if(!email){authError('먼저 이메일을 입력한 뒤 눌러주세요.');return;}
-  try{await window.FB.resetPw(email);clearFails(email);$('authBtn').disabled=false;okPanel('가입된 주소라면 재설정 메일이 갑니다. 메일함과 스팸함에서 링크를 눌러 새 비밀번호를 정해 주세요.<br><br><b>10분이 지나도 안 오면</b> 가입할 때 쓴 주소가 맞는지 확인해 주세요. 그래도 안 오면 다른 이메일로 새로 가입한 뒤 초대 링크를 다시 받아 주세요. 함께하던 여행을 이어서 볼 수 있어요.');}
-  catch(e){authError(window.FB.msg(e));}}
 function joinPrompt(){openSheet(`<div class="grab"></div><h3>초대코드로 참여</h3>
   <p class="muted small" style="margin:0 0 12px">함께 가는 사람이 알려준 <b>초대코드</b>를 입력하면 그 여행에 참여합니다.</p>
   <input class="input" id="jCode" placeholder="예: a1b2c3d">
@@ -6257,6 +6249,7 @@ function openMemberProfile(uid){
     <p class="muted small center" style="margin:0">${own?'이 여행을 만든 사람':'초대코드로 참여한 사람'}${
       m.joinedAt&&!own?` · ${esc(mdLabel(m.joinedAt))} 참여`:''}</p>
     ${!(m.nm||m.name)?`<p class="muted small center" style="margin:10px 0 0">아직 앱에서 이름을 등록하지 않은 분이에요.</p>`:''}
+    ${seatChoices(t,m).length?`<button class="btn ghost sm" style="margin-top:14px" onclick="openSeatPick('${TravelCore.jsText(m.uid)}')">예전 자리에 이어 주기</button>`:''}
     ${me?`<button class="btn ghost sm" style="margin-top:14px" onclick="closeOv();openProfile()">${svg('i-edit','ic')} 내 프로필 수정</button>`:''}
     <button class="btn ghost sm" style="margin-top:8px" onclick="closeOv();openMembers()">${svg('i-left','ic')} 명단으로 돌아가기</button>`);}
 function resetZoom(){
@@ -6730,7 +6723,7 @@ window.onAuthed=function(user,profile){
   if(firstTime&&!introSeen())setTimeout(()=>{if(ME.uid===user.uid)openIntro();},450);};
 let AUTHED_UID=null;
 let IS_ADMIN=false;          // admins/{내uid} 문서가 있을 때만 true
-const APP_VERSION='v12.10.0 (2026-12-23)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
+const APP_VERSION='v12.11.0 (2026-12-24)';   // [내 계정] 맨 아래에 표시 — 폰이 옛 파일을 쓰는지 확인용
 window.onSignedOut=function(){ME={uid:null,name:"나",email:"",photo:"",verified:false};TRIPS=[];curTrip=null;HEALED.clear();AUTHED_UID=null;TRIPS_READY=false;PHOTOS={};
   paintStaticCovers();
   hideSplash();stack=[];show('login',{push:false});authBusy=false;authMode('login');

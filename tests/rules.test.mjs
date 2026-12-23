@@ -113,6 +113,19 @@ await test('나가기: 주인 아닌 구성원이 자기만 뺀다 / 남을 빼�
   await assertSucceeds(setDoc(doc(as('guest'), 'trips', 'trip1'), { ...cur, members: cur.members.filter(m => m.uid !== 'guest'), memberUids: cur.memberUids.filter(u => u !== 'guest') }));
 });
 
+await test('예전 자리 잇기(10판): 만든 사람만 예전 자리 하나를 비운다 / 남·본인 자리·새 사람 끼워 넣기·_rev 누락 거부', async () => {
+  const trio = tripDoc('trip9', { members: [member('owner', '연세아빠'), member('old', '할머니'), member('fresh', '할머니')], memberUids: ['owner', 'old', 'fresh'] });
+  await seed(db => setDoc(doc(db, 'trips', 'trip9'), trio));
+  const cut = (uid, extra = {}) => ({ ...trio, members: trio.members.filter(m => m.uid !== uid), memberUids: trio.memberUids.filter(u => u !== uid), _rev: 4, ...extra });
+  const put = (who, t) => setDoc(doc(as(who, false), 'trips', 'trip9'), t);
+  await assertFails(put('fresh', cut('old'))); await assertFails(put('stranger', cut('old'))); await assertFails(put('owner', cut('owner')));
+  await assertFails(put('owner', cut('old', { _rev: 3 }))); await assertFails(put('owner', cut('old', { owner: 'fresh' })));
+  await assertFails(put('owner', { ...cut('old'), members: [member('owner', '연세아빠'), member('spy', '남')], memberUids: ['owner', 'spy'] }));
+  await assertFails(put('owner', { ...trio, members: [trio.members[0]], memberUids: ['owner'], _rev: 4 }));
+  await assertSucceeds(put('owner', cut('old')));
+  await assertFails(getDoc(doc(as('old'), 'trips', 'trip9'))); await assertSucceeds(getDoc(doc(as('fresh'), 'trips', 'trip9')));
+});
+
 /* ── 사진·프로필·통계 ── */
 await test('사진: 구성원만 올리고, 올린 본인·주인만 지운다', async () => {
   await assertSucceeds(setDoc(doc(as('mate'), 'photos', 'p1'), { tripId: 'trip2', u: 'data:image/jpeg;base64,AAA', by: '동행', uid: 'mate', at: 1 }));

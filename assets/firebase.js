@@ -636,6 +636,12 @@ window.FB={
   },
   async setRecStatus(id,status){ await updateDoc(doc(db,'recs',String(id)),{status:String(status)}); },
   async deleteReport(id){ await deleteDoc(doc(db,'reports',String(id))); },
+  /* 예전 계정 자리 잇기 (v12.11.0): 비밀번호를 잃어 새로 가입한 가족이 명단에 둘로 보일 때, 여행을 만든 사람이 하나로 합칩니다.
+     일정·의견·투표에 남은 예전 계정 번호를 새 계정 번호로 바꾸고, 예전 자리만 비웁니다 */
+  async linkSeat(tripId,oldUid,newUid){
+    await runTransaction(db,async tx=>{const r=doc(db,'trips',tripId),s=await tx.get(r);if(!s.exists())throw new Error('삭제된 여행입니다.');
+      const next=TravelCore.linkSeat(s.data(),oldUid,newUid,auth.currentUser.uid);next._rev=(s.data()._rev||0)+1;next.updatedAt=Date.now();tx.set(r,next);});
+  },
   async leaveTrip(tripId){
     await runTransaction(db,async tx=>{const r=doc(db,'trips',tripId),s=await tx.get(r);if(!s.exists())return;const t=s.data(),uid=auth.currentUser.uid;if(t.owner===uid)throw new Error('여행 소유자는 나갈 수 없습니다.');tx.update(r,{memberUids:t.memberUids.filter(x=>x!==uid),members:t.members.filter(x=>x.uid!==uid)});});
   }

@@ -12,7 +12,7 @@ const problems = [];
 const bad = m => problems.push(m);
 
 /* 1. 자바스크립트 문법 */
-for (const f of ['assets/app.js', 'assets/release-ui.js', 'assets/road.js', 'assets/release-core.js', 'assets/release-config.js', 'assets/onboarding.js', 'sw.js']) {
+for (const f of ['assets/app.js', 'assets/release-ui.js', 'assets/road.js', 'assets/signin.js', 'assets/release-core.js', 'assets/release-config.js', 'assets/onboarding.js', 'sw.js']) {
   if (!existsSync(path.join(root, f))) { bad(`파일 없음: ${f}`); continue; }
   try { execFileSync('node', ['--check', path.join(root, f)], { stdio: 'pipe' }); } catch (e) { bad(`문법 오류: ${f}\n${String(e.stderr || e.message).slice(0, 400)}`); }
 }

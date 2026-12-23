@@ -221,6 +221,22 @@
     if(t.cover&&(t.cover.createdBy===uid||refs.has(t.cover.ref)))delete t.cover;
     return t;
   }
+  /* 예전 계정 자리 잇기 (v12.11.0): 예전 계정 번호가 남은 곳(만든 사람·의견·투표·AI 횟수)을 새 계정으로 바꾸고 명단에서 예전 자리를 비웁니다.
+     계정 번호는 겹칠 수 없는 긴 글자라 '똑같은 값'만 바꾸면 일정 글은 건드리지 않습니다 */
+  function linkSeat(trip, oldUid, newUid, meUid) {
+    if (trip.owner !== meUid) throw new Error('여행을 만든 사람만 할 수 있어요.');
+    if (oldUid === newUid || oldUid === trip.owner || !trip.memberUids.includes(oldUid) || !trip.memberUids.includes(newUid)) throw new Error('두 사람을 다시 골라 주세요.');
+    const swap = v => {
+      if (v === oldUid) return newUid;
+      if (Array.isArray(v)) { const both = v.includes(oldUid) && v.includes(newUid); return (both ? v.filter(x => x !== oldUid) : v).map(swap); }
+      if (!record(v) || (v.ref && v.uid === oldUid)) return v;   // 사진 보관소의 원본은 올린 계정만 지울 수 있어 그대로 둡니다
+      const out = {};
+      for (const [k, x] of Object.entries(v)) { const key = k === oldUid ? newUid : k, y = swap(x); out[key] = key in out && typeof y === 'number' ? out[key] + y : y; }
+      return out;
+    };
+    const {members, memberUids, ...rest} = clone(trip);
+    return {...swap(rest), members: members.filter(m => m.uid !== oldUid), memberUids: memberUids.filter(u => u !== oldUid)};
+  }
   const minutes=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'')?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;
   function planConflicts(trip, plan) {
     const clashes=[];
@@ -479,5 +495,5 @@
     }
     return addrHit||null;
   }
-  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, beachQuery, nearQuery, nearPlace, inRegion, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, planConflicts };
+  return { rideOf, itemEnd, cleanTour, pasteKind, isOwnPlace, matchPlace, beachQuery, nearQuery, nearPlace, inRegion, titlePlace, pickScene, transportKind, firstPlaceKind, isMountPlace, normalizeTrend, clone, merge, validDate, dateRange, safeURL, safeImage, jsText, validateTrip, normalizePlans, normalizeNews, placeTheme, discoveryFor, distanceKm, validateRec, REC_REGIONS, REC_CATS, removeAuthoredContent, linkSeat, planConflicts };
 });

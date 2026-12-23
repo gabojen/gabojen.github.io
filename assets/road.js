@@ -140,7 +140,7 @@ renderToday=function(){
       <div class="stop"><span class="mk">${svg('i-check')}</span><button class="rh" onclick="openTrip('${id}')"><span class="nm">여행 준비 한눈에</span><span class="pl">${ready}</span></button></div></section>
     <div class="todo">${txtBtn('i-share','함께할 사람 초대','openShare()')}${txtBtn('i-spark','AI로 일정 짜기','openPlanWizard()')}</div>
     ${others.length?`<section class="later"><div class="hd"><h3 class="h22">다음 여행도 기다려요</h3>${txtBtn('','모두 보기',"switchTab('trips')")}</div>${others.map(x=>`<div class="stop"><span class="mk">${svg('i-suitcase')}</span><button class="rh" onclick="openTrip('${jt(x.id)}')"><span class="tm"><b>${ddayOf(x)}</b>${dayShort(x.start)}–${dayShort(x.end)}</span><span class="nm">${esc(x.title)}</span><span class="pl">${esc(x.place||'')}</span></button></div>`).join('')}</section>`:''}
-    <p class="share">변경 내용이 함께 공유돼요</p></div></div>`;
+    ${homeTip()}<p class="share">변경 내용이 함께 공유돼요</p></div></div>`;
   roadFrame();afterRender();
 };
 

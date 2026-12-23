@@ -52,6 +52,7 @@ async function boot(page, { trips = [], recs = [] } = {}) {
   return errors;
 }
 const wait = (page, ms) => page.waitForTimeout(ms);
+const openLogin = async page => { await page.goto('/index.html?test=0'); await page.waitForFunction(() => window.FB && FB.saveTrip && !document.getElementById('aEmail').readOnly); };
 
 test('로그인 화면이 오류 없이 뜨고 버전 표기가 일치한다', async ({ page }) => {
   const errors = [];
@@ -546,7 +547,7 @@ test('장소: 해운대는 구청이 아니라 해수욕장, 첫 검색에 없�
 test('로그인: 엔터로도 되고, PC 에는 Face ID 안내가 없다 (v12.10.0)', async ({ page }) => {
   await page.goto('/index.html?test=0'); await expect(page.locator('#login.active')).toBeVisible(); await page.waitForFunction(() => window.FB && FB.saveTrip && !document.getElementById('aEmail').readOnly);
   await page.evaluate(() => { window.__in = []; FB.login = async (e, p) => { __in.push([e, p.length]); throw { code: 'auth/invalid-credential' }; }; });
-  await expect(page.locator('#faceHint')).toBeHidden(); await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77'); await page.press('#aPw', 'Enter');
+  await expect(page.locator('#loginHint')).toBeHidden(); await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77'); await page.press('#aPw', 'Enter');
   await expect(page.locator('#authErr')).toContainText('올바르지 않'); expect(await page.evaluate(() => __in)).toEqual([['a@example.com', 9]]); expect(page.url()).not.toContain('sample');
 });
 test.describe('아이폰', () => {
@@ -556,12 +557,59 @@ test.describe('아이폰', () => {
     await page.goto('/index.html?test=0'); await page.waitForFunction(() => window.FB && FB.saveTrip && !document.getElementById('aEmail').readOnly);
     await page.evaluate(() => { window.__sub = 0; const f = $('authForm'), o = f.submit.bind(f); f.submit = () => { __sub++; o(); }; window.__bad = true; FB.touch = () => {}; FB.isAdmin = async () => false;
       FB.login = async e => { if (__bad) throw { code: 'auth/invalid-credential' }; onAuthed({ uid: 'u1', email: e, displayName: '시험', emailVerified: true }, { name: '시험' }); onTrips([]); }; });
-    await expect(page.locator('#faceHint')).toContainText('Face ID'); await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77');
+    await expect(page.locator('#loginHint')).toContainText('Face ID'); await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77');
     await page.waitForTimeout(500); await expect(page.locator('#login.active')).toBeVisible();   /* 손으로 적는 동안에는 저절로 로그인하지 않습니다 */
     await page.click('#authBtn'); await expect(page.locator('#authErr')).toContainText('올바르지 않'); expect(await page.evaluate(() => __sub)).toBe(0);
     await page.evaluate(() => { __bad = false; return doAuth(true); }); await expect(page.locator('#login')).not.toHaveClass(/active/);
     expect(await page.evaluate(() => __sub)).toBe(1); await page.waitForTimeout(1700); expect(await page.evaluate(() => $('aPw').value)).toBe('');
     expect(new URL(page.url()).pathname).toBe('/index.html'); expect(out).toEqual([]); expect(errors).toEqual([]);
+  });
+});
+test('로그인 도움: 두 번 틀리면 도움이 나오고, 비밀번호·이메일·메일 문제마다 끝까지 갈 길이 있다 (v12.11.0)', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(String(e))); await openLogin(page);
+  await page.evaluate(() => { window.__r = []; FB.login = async () => { throw { code: window.__code || 'auth/invalid-credential' }; }; FB.resetPw = async e => { __r.push(e); }; window.__code = 'auth/network-request-failed'; });
+  const miss = async () => { await page.fill('#aEmail', 'a@example.com'); await page.fill('#aPw', 'sample-77'); await page.click('#authBtn'); await expect(page.locator('#authErr .err')).toBeVisible(); };
+  await miss(); await miss(); await expect(page.locator('#authErr .btn')).toHaveCount(0);   /* 연결 오류는 세지 않습니다 */
+  await page.evaluate(() => { __code = ''; }); await miss(); await expect(page.locator('#authErr .btn')).toHaveCount(0); await miss();
+  await page.click('#authErr .btn'); await expect(page.locator('#ovc h3')).toHaveText('무엇이 안 되나요?'); await page.click('#ovc >> text=비밀번호를 몰라요');
+  await expect(page.locator('#lhMail')).toHaveValue('a@example.com'); await page.fill('#lhMail', '주소아님'); await page.click('#lhSend'); await expect(page.locator('#lhMsg')).toContainText('확인해'); expect(await page.evaluate(() => __r)).toEqual([]);
+  await page.fill('#lhMail', 'b@example.com'); await page.click('#lhSend'); await expect(page.locator('#lhMsg')).toContainText('가입한 이메일이라면'); expect(await page.evaluate(() => __r)).toEqual(['b@example.com']);
+  await page.click('#ovc >> text=메일이 안 와요'); await page.click('#ovc >> text=그래도 안 와요'); await expect(page.locator('#ovc')).toContainText('초대 링크를 다시'); await page.click('#ovc >> text=뒤로');
+  await page.click('#ovc >> text=이메일도 몰라요'); await page.click('#ovc >> text=그래도 모르겠어요'); await page.locator('#ovc').getByRole('button', { name: '새로 가입하기' }).click(); await expect(page.locator('#tabSignup')).toHaveClass(/on/); await expect(page.locator('#resetLink')).toBeHidden(); expect(errors).toEqual([]);
+});
+test('마지막 이메일: 가려서 보여 주고, 쓰기·지우기가 된다 (v12.11.0)', async ({ page }) => {
+  await openLogin(page); await expect(page.locator('#loginHint')).toBeHidden();
+  await page.evaluate(() => { FB.touch = () => {}; FB.isAdmin = async () => false; onAuthed({ uid: 'u1', email: 'grandma@example.com', displayName: '시험', emailVerified: true }, { name: '시험' }); onTrips([]); onSignedOut(); });
+  const h = page.locator('#loginHint'); await expect(h).toContainText('gr***'); await expect(h).not.toContainText('grandma'); await h.getByText('이 이메일 쓰기').click();
+  await expect(page.locator('#aEmail')).toHaveValue('grandma@example.com'); await expect(page.locator('#aPw')).toBeFocused();
+  await page.evaluate(() => authMode('signup')); await expect(h).toBeHidden(); await page.evaluate(() => authMode('login')); await h.getByText('지우기').click(); await expect(h).toBeHidden(); expect(await page.evaluate(() => localStorage.getItem('gbj_last_mail'))).toBeNull();
+});
+test('예전 자리 이어 주기: 만든 사람만, 먼저 들어온 사람만 고르고 한 번 더 확인한다 (v12.11.0)', async ({ page }) => {
+  const M = (uid, nm, joinedAt) => ({ uid, n: nm[0], nm, joinedAt });
+  const errors = await boot(page, { trips: [TRIP('t1', '가을 여행', '2027-11-10', '2027-11-11', [], { members: [M('u1', '연세아빠', '2026-10-01'), M('old', '할머니', '2026-10-02'), M('kid', '막내', '2026-12-20'), M('fresh', '할머니', '2026-12-24')], memberUids: ['u1', 'old', 'kid', 'fresh'] })] });
+  await page.evaluate(() => { window.__link = []; window.__bad = true; FB.linkSeat = async (...a) => { if (__bad) throw new Error('x'); __link.push(a); const t = trip('t1'); t.members = t.members.filter(m => m.uid !== a[1]); t.memberUids = t.memberUids.filter(u => u !== a[1]); }; openTrip('t1'); openMemberProfile('old'); });
+  await expect(page.locator('#ovc')).not.toContainText('이어 주기');   /* 가장 먼저 들어온 사람에게는 이어 줄 예전 자리가 없습니다 */
+  await page.evaluate(() => openMemberProfile('fresh')); await page.click('#ovc >> text=예전 자리에 이어 주기'); await expect(page.locator('#ovc .mrow')).toHaveCount(2); await expect(page.locator('#ovc .mrow').first()).toContainText('할머니');
+  await page.locator('#ovc .mrow').first().click(); await expect(page.locator('#ovc')).toContainText('같은 사람인가요'); await page.click('#seatBtn'); await expect(page.locator('#seatMsg')).toContainText('바뀐 것은 없어요');
+  await page.evaluate(() => { __bad = false; }); await page.click('#seatBtn'); await expect(page.locator('#toast')).toContainText('함께 가는 사람 3명'); expect(await page.evaluate(() => __link)).toEqual([['t1', 'old', 'fresh']]); await expect(page.locator('#ovc .mrow')).toHaveCount(3);
+  await page.evaluate(() => { trip('t1').owner = 'kid'; openMemberProfile('fresh'); }); await expect(page.locator('#ovc')).not.toContainText('이어 주기'); expect(errors).toEqual([]);
+});
+test.describe('카카오톡 안', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 25.8.0' });
+  test('Safari 로 넘길 때 초대 주소를 지키고, 안 열리면 주소 복사를, 원하면 그대로 계속한다 (v12.11.0)', async ({ page }) => {
+    await page.goto('/index.html?test=0#invite=' + 'a'.repeat(40)); await page.waitForFunction(() => window.FB && FB.saveTrip); const h = page.locator('#loginHint');
+    await expect(h).toContainText('카카오톡 안'); const src = await page.evaluate(() => openOutside.toString()); expect(src).toContain('encodeURIComponent(location.href)');
+    await h.getByText('Safari로 열기').click(); await expect(h).toContainText('안 열렸나요', { timeout: 5000 }); await expect(h.getByText('주소 복사')).toBeVisible(); expect(page.url()).toContain('#invite=' + 'a'.repeat(40));
+    await h.getByText('여기서 계속하기').click(); await expect(h).toContainText('Face ID'); expect(await page.evaluate(() => canAddHome())).toBe(false);
+  });
+});
+test.describe('아이폰 홈 화면', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' });
+  test('홈 화면 추가: 여행이 있는 홈에 한 줄, 괜찮아요를 누르면 다시 안 뜬다 (v12.11.0)', async ({ page }) => {
+    const errors = await boot(page, { trips: [TRIP('t1', '가을 여행', '2027-11-10', '2027-11-11', [])] }); await page.evaluate(() => switchTab('today'));
+    await page.click('#homeTip >> text=방법 보기'); await expect(page.locator('#ovc .lh-steps li')).toHaveCount(3); await expect(page.locator('#ovc')).toContainText('다시 로그인'); await page.click('#ovc >> text=알겠어요');
+    await page.click('#homeTip >> text=괜찮아요'); await expect(page.locator('#homeTip')).toHaveCount(0); await page.evaluate(() => rerender()); await expect(page.locator('#homeTip')).toHaveCount(0);
+    await page.evaluate(() => openAccount()); await expect(page.locator('#ovc')).toContainText('홈 화면에 추가하기'); expect(errors).toEqual([]);
   });
 });
 test('메일 인증: 보내기 전에는 보냈다고 하지 않고, 실패를 알리고, 참여와 새 여행은 인증 없이 된다 (v12.9.4)', async ({ page }) => {
